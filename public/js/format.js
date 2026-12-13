@@ -1,11 +1,11 @@
-const eurFormatter = new Intl.NumberFormat('en-IE', {
+const eurFormatter = new Intl.NumberFormat('nl-NL', {
   style: 'currency',
   currency: 'EUR',
   minimumFractionDigits: 2,
   maximumFractionDigits: 2
 });
 
-const dateTimeFormatter = new Intl.DateTimeFormat('en-GB', {
+const dateTimeFormatter = new Intl.DateTimeFormat('nl-NL', {
   day: '2-digit',
   month: 'short',
   hour: '2-digit',
@@ -41,25 +41,25 @@ export function todayPlainDate() {
 export function formatShortDate(isoDate) {
   if (!isoDate) return '—';
   const plain = Temporal.PlainDate.from(isoDate);
-  return plain.toLocaleString('en-GB', { day: '2-digit', month: 'short' });
+  return plain.toLocaleString('nl-NL', { day: '2-digit', month: 'short' });
 }
 
 export function formatFullDate(isoDate) {
   if (!isoDate) return '—';
   const plain = Temporal.PlainDate.from(isoDate);
-  return plain.toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  return plain.toLocaleString('nl-NL', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
 export function formatMonthOption(ym) {
   const [year, month] = ym.split('-').map(Number);
   const plain = Temporal.PlainDate.from({ year, month, day: 1 });
-  return plain.toLocaleString('en-GB', { month: 'long', year: 'numeric' });
+  return plain.toLocaleString('nl-NL', { month: 'long', year: 'numeric' });
 }
 
 export function formatTimestamp(isoTimestamp) {
-  if (!isoTimestamp) return 'Never';
+  if (!isoTimestamp) return 'Nooit';
   const d = new Date(isoTimestamp);
-  if (Number.isNaN(d.getTime())) return 'Recently';
+  if (Number.isNaN(d.getTime())) return 'Recent';
   return dateTimeFormatter.format(d);
 }
 
@@ -74,12 +74,12 @@ export function escapeHtml(str) {
 
 export function frequencyLabel(freq) {
   switch (freq) {
-    case 'once': return 'One-time';
-    case 'weekly': return 'Weekly';
-    case 'biweekly': return 'Bi-weekly';
-    case 'monthly': return 'Monthly';
-    case 'quarterly': return 'Quarterly';
-    case 'yearly': return 'Yearly';
+    case 'once': return 'Eenmalig';
+    case 'weekly': return 'Wekelijks';
+    case 'biweekly': return 'Tweewekelijks';
+    case 'monthly': return 'Maandelijks';
+    case 'quarterly': return 'Per kwartaal';
+    case 'yearly': return 'Jaarlijks';
     default: return freq;
   }
 }

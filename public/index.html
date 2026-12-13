@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="nl">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <title>EuroFlow · Cashflow &amp; Balance Forecast</title>
+  <title>EuroFlow · Kasstroom &amp; Saldoprognose</title>
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
@@ -13,8 +13,8 @@
       <div class="auth-brand">
         <div class="brand-mark" aria-hidden="true">€</div>
         <div>
-          <h1 id="auth-title" class="auth-title">Sign in to EuroFlow</h1>
-          <p id="auth-subtitle" class="auth-subtitle">Personal finance &amp; EUR cashflow forecasting</p>
+          <h1 id="auth-title" class="auth-title">Inloggen bij EuroFlow</h1>
+          <p id="auth-subtitle" class="auth-subtitle">Persoonlijke financiën &amp; kasstroomprognose (EUR)</p>
         </div>
       </div>
 
@@ -22,8 +22,8 @@
 
       <form id="auth-form" class="stack-form" novalidate>
         <div class="field">
-          <label for="auth-username">Username</label>
-          <span id="auth-username-hint" class="hint">2–48 characters</span>
+          <label for="auth-username">Gebruikersnaam</label>
+          <span id="auth-username-hint" class="hint">2–48 tekens</span>
           <input
             type="text"
             id="auth-username"
@@ -37,13 +37,13 @@
             data-error="auth-username-error"
           >
           <div id="auth-username-error" class="error-msg">
-            <span role="img" aria-label="Error">!</span> Enter a username (at least 2 characters).
+            <span role="img" aria-label="Fout">!</span> Vul een gebruikersnaam in (minimaal 2 tekens).
           </div>
         </div>
 
         <div class="field">
-          <label for="auth-password">Password</label>
-          <span id="auth-password-hint" class="hint">Minimum 8 characters</span>
+          <label for="auth-password">Wachtwoord</label>
+          <span id="auth-password-hint" class="hint">Minimaal 8 tekens</span>
           <div class="password-wrap">
             <input
               type="password"
@@ -61,16 +61,16 @@
               id="btn-toggle-password"
               class="btn-password-toggle"
               aria-pressed="false"
-              aria-label="Show password"
-            >Show</button>
+              aria-label="Wachtwoord tonen"
+            >Toon</button>
           </div>
           <div id="auth-password-error" class="error-msg">
-            <span role="img" aria-label="Error">!</span> Password must be at least 8 characters.
+            <span role="img" aria-label="Fout">!</span> Het wachtwoord moet minimaal 8 tekens bevatten.
           </div>
         </div>
 
         <div class="field" id="auth-confirm-field" hidden>
-          <label for="auth-password-confirm">Confirm Password</label>
+          <label for="auth-password-confirm">Bevestig wachtwoord</label>
           <input
             type="password"
             id="auth-password-confirm"
@@ -81,16 +81,16 @@
             data-error="auth-confirm-error"
           >
           <div id="auth-confirm-error" class="error-msg">
-            <span role="img" aria-label="Error">!</span> Please re-enter the same password.
+            <span role="img" aria-label="Fout">!</span> Vul hetzelfde wachtwoord nogmaals in.
           </div>
         </div>
 
         <label class="toggle-control" for="auth-remember">
           <input type="checkbox" id="auth-remember" checked>
-          <span>Keep me signed in (30 days)</span>
+          <span>Aangemeld blijven (30 dagen)</span>
         </label>
 
-        <button type="submit" id="auth-submit-btn" class="btn btn-primary btn-block">Sign In</button>
+        <button type="submit" id="auth-submit-btn" class="btn btn-primary btn-block">Inloggen</button>
       </form>
     </section>
   </main>
@@ -101,77 +101,77 @@
         <div class="brand-mark" aria-hidden="true">€</div>
         <div>
           <h1 class="brand-title">EuroFlow</h1>
-          <p class="brand-subtitle">Live Balance &amp; Cashflow Forecast</p>
+          <p class="brand-subtitle">Live saldo &amp; kasstroomprognose</p>
         </div>
       </div>
 
-      <nav class="main-nav" aria-label="Primary navigation">
-        <button type="button" class="nav-tab is-active" data-view="dashboard" aria-current="page">Dashboard</button>
-        <button type="button" class="nav-tab" data-view="items">Bills &amp; Income</button>
-        <button type="button" class="nav-tab" data-view="ious">IOUs</button>
-        <button type="button" class="nav-tab" data-view="settings">Settings</button>
+      <nav class="main-nav" aria-label="Hoofdnavigatie">
+        <button type="button" class="nav-tab is-active" data-view="dashboard" aria-current="page">Overzicht</button>
+        <button type="button" class="nav-tab" data-view="items">Vaste lasten &amp; inkomsten</button>
+        <button type="button" class="nav-tab" data-view="ious">Tegoeden</button>
+        <button type="button" class="nav-tab" data-view="settings">Instellingen</button>
       </nav>
 
       <div class="header-actions">
-        <button type="button" id="btn-quick-balance" class="btn btn-secondary btn-sm">Update Balance</button>
-        <button type="button" id="btn-add-item-top" class="btn btn-primary btn-sm">+ Add Item</button>
-        <button type="button" id="btn-logout" class="btn btn-ghost btn-sm">Sign Out</button>
+        <button type="button" id="btn-quick-balance" class="btn btn-secondary btn-sm">Saldo bijwerken</button>
+        <button type="button" id="btn-add-item-top" class="btn btn-primary btn-sm">+ Toevoegen</button>
+        <button type="button" id="btn-logout" class="btn btn-ghost btn-sm">Uitloggen</button>
       </div>
     </header>
 
     <main id="main-content" class="main-content">
-      <!-- DASHBOARD VIEW -->
-      <section id="view-dashboard" class="view-panel" aria-label="Dashboard">
-        <section class="kpi-grid" aria-label="Key financial metrics">
+      <!-- OVERZICHT / DASHBOARD VIEW -->
+      <section id="view-dashboard" class="view-panel" aria-label="Overzicht">
+        <section class="kpi-grid" aria-label="Belangrijkste financiële cijfers">
           <article class="kpi-card kpi-balance">
             <div class="kpi-head">
-              <span class="kpi-label">Current Balance</span>
-              <button type="button" id="btn-kpi-balance" class="btn-chip">Update</button>
+              <span class="kpi-label">Huidig saldo</span>
+              <button type="button" id="btn-kpi-balance" class="btn-chip">Bijwerken</button>
             </div>
-            <div id="kpi-current-balance" class="kpi-value">€0.00</div>
-            <div id="kpi-balance-updated" class="kpi-meta">As of today</div>
+            <div id="kpi-current-balance" class="kpi-value">€ 0,00</div>
+            <div id="kpi-balance-updated" class="kpi-meta">Per vandaag</div>
           </article>
 
           <article class="kpi-card">
             <div class="kpi-head">
-              <span class="kpi-label">Upcoming Bills</span>
-              <span class="kpi-tag">This Month</span>
+              <span class="kpi-label">Komende rekeningen</span>
+              <span class="kpi-tag">Deze maand</span>
             </div>
-            <div id="kpi-upcoming-bills" class="kpi-value text-expense">€0.00</div>
-            <div id="kpi-upcoming-count" class="kpi-meta">0 remaining</div>
+            <div id="kpi-upcoming-bills" class="kpi-value text-expense">€ 0,00</div>
+            <div id="kpi-upcoming-count" class="kpi-meta">0 resterend</div>
           </article>
 
           <article class="kpi-card" id="kpi-projected-card">
             <div class="kpi-head">
-              <span class="kpi-label">Projected Month-End</span>
-              <span class="kpi-tag">Forecast</span>
+              <span class="kpi-label">Verwacht maandeinde</span>
+              <span class="kpi-tag">Prognose</span>
             </div>
-            <div id="kpi-projected-balance" class="kpi-value">€0.00</div>
-            <div id="kpi-safe-spend" class="kpi-meta">Safe to spend: €0.00</div>
+            <div id="kpi-projected-balance" class="kpi-value">€ 0,00</div>
+            <div id="kpi-safe-spend" class="kpi-meta">Vrij te besteden: € 0,00</div>
           </article>
 
           <article class="kpi-card">
             <div class="kpi-head">
-              <span class="kpi-label">Total Owed to Me</span>
-              <button type="button" id="btn-kpi-ious" class="btn-chip">View</button>
+              <span class="kpi-label">Nog tegoed</span>
+              <button type="button" id="btn-kpi-ious" class="btn-chip">Bekijken</button>
             </div>
-            <div id="kpi-total-owed" class="kpi-value text-accent">€0.00</div>
-            <div id="kpi-owed-people" class="kpi-meta">0 people</div>
+            <div id="kpi-total-owed" class="kpi-value text-accent">€ 0,00</div>
+            <div id="kpi-owed-people" class="kpi-meta">0 personen</div>
           </article>
         </section>
 
-        <!-- Low/Negative Alert Banner -->
+        <!-- Waarschuwingsbanner -->
         <div id="forecast-alert" class="alert-banner" hidden role="status">
           <span class="alert-icon" aria-hidden="true">!</span>
           <span id="forecast-alert-text"></span>
         </div>
 
-        <!-- Forecast Controls & Filters -->
-        <section class="toolbar-card" aria-label="Forecast controls and filters">
+        <!-- Prognose-instellingen en filters -->
+        <section class="toolbar-card" aria-label="Prognose-instellingen en filters">
           <div class="toolbar-row">
             <div class="control-group">
               <span class="control-label">Horizon</span>
-              <div class="segmented" role="group" aria-label="Forecast horizon">
+              <div class="segmented" role="group" aria-label="Prognosehorizon">
                 <button type="button" class="seg-btn is-active" data-horizon="30">30d</button>
                 <button type="button" class="seg-btn" data-horizon="60">60d</button>
                 <button type="button" class="seg-btn" data-horizon="90">90d</button>
@@ -180,152 +180,152 @@
 
             <label class="toggle-control" for="toggle-include-ious">
               <input type="checkbox" id="toggle-include-ious">
-              <span>Include money owed to me in projected balance</span>
+              <span>Tegoeden meenemen in verwacht saldo</span>
             </label>
 
             <label class="toggle-control" for="toggle-show-settled">
               <input type="checkbox" id="toggle-show-settled" checked>
-              <span>Show settled</span>
+              <span>Betaald tonen</span>
             </label>
           </div>
 
           <div class="toolbar-row filters-row">
             <div class="search-field">
-              <label for="timeline-search" class="visually-hidden">Search cashflow items</label>
-              <input type="search" id="timeline-search" placeholder="Search bills, income, category, or person...">
+              <label for="timeline-search" class="visually-hidden">Zoek kasstroomposten</label>
+              <input type="search" id="timeline-search" placeholder="Zoek rekeningen, inkomsten, categorie of persoon...">
             </div>
 
-            <div class="filter-pills" role="group" aria-label="Filter by type">
-              <button type="button" class="pill-btn is-active" data-type="all">All</button>
-              <button type="button" class="pill-btn" data-type="bills">Bills</button>
-              <button type="button" class="pill-btn" data-type="once">One-time</button>
-              <button type="button" class="pill-btn" data-type="income">Income</button>
-              <button type="button" class="pill-btn" data-type="ious">IOUs</button>
+            <div class="filter-pills" role="group" aria-label="Filter op type">
+              <button type="button" class="pill-btn is-active" data-type="all">Alles</button>
+              <button type="button" class="pill-btn" data-type="bills">Rekeningen</button>
+              <button type="button" class="pill-btn" data-type="once">Eenmalig</button>
+              <button type="button" class="pill-btn" data-type="income">Inkomsten</button>
+              <button type="button" class="pill-btn" data-type="ious">Tegoeden</button>
             </div>
 
             <div class="month-select-wrap">
-              <label for="filter-month" class="visually-hidden">Filter by month</label>
+              <label for="filter-month" class="visually-hidden">Filter op maand</label>
               <select id="filter-month">
-                <option value="all">All Months</option>
+                <option value="all">Alle maanden</option>
               </select>
             </div>
           </div>
         </section>
 
-        <!-- SVG Cashflow Curve -->
+        <!-- SVG Kasstroomgrafiek -->
         <section class="panel-card chart-card" aria-labelledby="chart-heading">
           <div class="panel-header">
             <div>
-              <h2 id="chart-heading" class="panel-title">Projected Balance Curve</h2>
-              <p id="chart-subtitle" class="panel-subtitle">Running daily balance over selected horizon</p>
+              <h2 id="chart-heading" class="panel-title">Verwacht saldoverloop</h2>
+              <p id="chart-subtitle" class="panel-subtitle">Dagelijks verloop over de gekozen periode</p>
             </div>
             <div class="chart-legend">
-              <span class="legend-item"><span class="dot dot-line"></span> Balance</span>
-              <span class="legend-item"><span class="dot dot-threshold"></span> Safety Floor</span>
-              <span class="legend-item"><span class="dot dot-danger"></span> Below Floor / €0</span>
+              <span class="legend-item"><span class="dot dot-line"></span> Saldo</span>
+              <span class="legend-item"><span class="dot dot-threshold"></span> Veiligheidsbuffer</span>
+              <span class="legend-item"><span class="dot dot-danger"></span> Onder buffer / € 0</span>
             </div>
           </div>
           <div id="cashflow-chart" class="chart-container"></div>
         </section>
 
-        <!-- Chronological Cashflow Timeline -->
+        <!-- Chronologische Kasstroomtijdlijn -->
         <section class="panel-card" aria-labelledby="timeline-heading">
           <div class="panel-header">
             <div>
-              <h2 id="timeline-heading" class="panel-title">Cashflow Timeline</h2>
-              <p id="timeline-subtitle" class="panel-subtitle">Chronological ledger anchored to your live balance</p>
+              <h2 id="timeline-heading" class="panel-title">Kasstroomtijdlijn</h2>
+              <p id="timeline-subtitle" class="panel-subtitle">Chronologisch overzicht op basis van je live saldo</p>
             </div>
-            <button type="button" id="btn-add-item-timeline" class="btn btn-primary btn-sm">+ Add Payment / Income</button>
+            <button type="button" id="btn-add-item-timeline" class="btn btn-primary btn-sm">+ Betaling / inkomen</button>
           </div>
 
           <div tabindex="0" role="region" aria-labelledby="timeline-heading" class="table-wrapper">
             <table id="timeline-table" class="timeline-table">
               <thead>
                 <tr>
-                  <th scope="col">Date</th>
-                  <th scope="col">Item</th>
+                  <th scope="col">Datum</th>
+                  <th scope="col">Post</th>
                   <th scope="col">Type</th>
-                  <th scope="col" class="num-col">Amount</th>
-                  <th scope="col" class="num-col">Projected Balance</th>
-                  <th scope="col" class="actions-col">Actions</th>
+                  <th scope="col" class="num-col">Bedrag</th>
+                  <th scope="col" class="num-col">Verwacht saldo</th>
+                  <th scope="col" class="actions-col">Acties</th>
                 </tr>
               </thead>
               <tbody id="timeline-tbody"></tbody>
             </table>
           </div>
           <div id="timeline-empty" class="empty-state" hidden>
-            No cashflow items match your current filters.
+            Geen kasstroomposten gevonden voor de huidige filters.
           </div>
         </section>
       </section>
 
-      <!-- BILLS & INCOME VIEW -->
-      <section id="view-items" class="view-panel" hidden aria-label="Recurring Bills and Future Income">
+      <!-- VASTE LASTEN & INKOMSTEN VIEW -->
+      <section id="view-items" class="view-panel" hidden aria-label="Terugkerende rekeningen en toekomstige inkomsten">
         <div class="section-bar">
           <div>
-            <h2 class="section-title">Recurring Bills &amp; Future Payments</h2>
-            <p class="section-subtitle">Manage recurring expenses, expected income, and installment plans.</p>
+            <h2 class="section-title">Vaste lasten &amp; toekomstige betalingen</h2>
+            <p class="section-subtitle">Beheer terugkerende uitgaven, verwacht inkomen en termijnregelingen.</p>
           </div>
-          <button type="button" id="btn-add-item-view" class="btn btn-primary">+ Add Bill / Income</button>
+          <button type="button" id="btn-add-item-view" class="btn btn-primary">+ Rekening / inkomen toevoegen</button>
         </div>
 
         <div class="items-filter-bar">
-          <div class="filter-pills" role="group" aria-label="Filter items list">
-            <button type="button" class="pill-btn is-active" data-items-filter="all">All</button>
-            <button type="button" class="pill-btn" data-items-filter="expense">Expenses</button>
-            <button type="button" class="pill-btn" data-items-filter="income">Income</button>
-            <button type="button" class="pill-btn" data-items-filter="paused">Paused</button>
+          <div class="filter-pills" role="group" aria-label="Filter posten">
+            <button type="button" class="pill-btn is-active" data-items-filter="all">Alles</button>
+            <button type="button" class="pill-btn" data-items-filter="expense">Uitgaven</button>
+            <button type="button" class="pill-btn" data-items-filter="income">Inkomsten</button>
+            <button type="button" class="pill-btn" data-items-filter="paused">Gepauzeerd</button>
           </div>
-          <input type="search" id="items-search" placeholder="Filter by name or category...">
+          <input type="search" id="items-search" placeholder="Filter op naam of categorie...">
         </div>
 
         <div id="items-list" class="cards-grid"></div>
         <div id="items-empty" class="empty-state" hidden>
-          No recurring bills or income items yet. Click "+ Add Bill / Income" to create one.
+          Nog geen terugkerende rekeningen of inkomsten. Klik op "+ Rekening / inkomen toevoegen" om te beginnen.
         </div>
       </section>
 
-      <!-- IOUs VIEW -->
-      <section id="view-ious" class="view-panel" hidden aria-label="People Who Owe Me Money">
+      <!-- TEGOEDEN / IOUs VIEW -->
+      <section id="view-ious" class="view-panel" hidden aria-label="Mensen die mij geld terugbetalen">
         <div class="section-bar">
           <div>
-            <h2 class="section-title">People Who Owe Me Money (IOUs)</h2>
-            <p class="section-subtitle">Grouped per person. Toggle forecast inclusion anytime from the Dashboard.</p>
+            <h2 class="section-title">Mensen die mij geld schuldig zijn</h2>
+            <p class="section-subtitle">Gegroepeerd per persoon. Schakel meerekenen in prognose op elk moment in of uit op het Overzicht.</p>
           </div>
-          <button type="button" id="btn-add-iou" class="btn btn-primary">+ Add IOU</button>
+          <button type="button" id="btn-add-iou" class="btn btn-primary">+ Tegoed toevoegen</button>
         </div>
 
         <div class="items-filter-bar">
-          <div class="filter-pills" role="group" aria-label="Filter IOUs">
-            <button type="button" class="pill-btn is-active" data-ious-filter="active">Unpaid / Partial</button>
-            <button type="button" class="pill-btn" data-ious-filter="all">All (incl. Paid)</button>
-            <button type="button" class="pill-btn" data-ious-filter="paid">Paid</button>
+          <div class="filter-pills" role="group" aria-label="Filter tegoeden">
+            <button type="button" class="pill-btn is-active" data-ious-filter="active">Openstaand / Deels betaald</button>
+            <button type="button" class="pill-btn" data-ious-filter="all">Alles (incl. betaald)</button>
+            <button type="button" class="pill-btn" data-ious-filter="paid">Betaald</button>
           </div>
-          <input type="search" id="ious-search" placeholder="Search by person or description...">
+          <input type="search" id="ious-search" placeholder="Zoek op persoon of omschrijving...">
         </div>
 
         <div id="ious-grouped-list" class="iou-groups"></div>
         <div id="ious-empty" class="empty-state" hidden>
-          No IOUs match the current filter.
+          Geen tegoeden gevonden voor dit filter.
         </div>
       </section>
 
-      <!-- SETTINGS VIEW -->
-      <section id="view-settings" class="view-panel" hidden aria-label="Settings and Backups">
+      <!-- INSTELLINGEN / SETTINGS VIEW -->
+      <section id="view-settings" class="view-panel" hidden aria-label="Instellingen en back-ups">
         <div class="section-bar">
           <div>
-            <h2 class="section-title">Settings &amp; Data Management</h2>
-            <p class="section-subtitle">Configure safety alerts, default horizon, and JSON backup exports.</p>
+            <h2 class="section-title">Instellingen &amp; gegevensbeheer</h2>
+            <p class="section-subtitle">Stel je veiligheidsbuffer, standaardhorizon en JSON-back-ups in.</p>
           </div>
         </div>
 
         <div class="settings-grid">
           <article class="panel-card">
-            <h3 class="panel-title">Forecast Preferences</h3>
+            <h3 class="panel-title">Prognose-instellingen</h3>
             <form id="settings-form" class="stack-form" novalidate>
               <div class="field">
-                <label for="setting-threshold">Safety Balance Threshold (€)</label>
-                <span id="setting-threshold-hint" class="hint">Dates dropping below this amount (or €0.00) highlight in red.</span>
+                <label for="setting-threshold">Veiligheidsbuffer (€)</label>
+                <span id="setting-threshold-hint" class="hint">Datums waarop het saldo onder dit bedrag (of € 0,00) komt, worden rood gemarkeerd.</span>
                 <input
                   type="number"
                   step="0.01"
@@ -336,52 +336,52 @@
                   data-error="setting-threshold-error"
                 >
                 <div id="setting-threshold-error" class="error-msg">
-                  <span role="img" aria-label="Error">!</span> Enter a valid threshold amount in euros.
+                  <span role="img" aria-label="Fout">!</span> Vul een geldig drempelbedrag in euro's in.
                 </div>
               </div>
 
               <div class="field">
-                <label for="setting-horizon">Default Timeline Horizon</label>
+                <label for="setting-horizon">Standaard tijdlijnhorizon</label>
                 <select id="setting-horizon" name="default_horizon_days">
-                  <option value="30">Next 30 days</option>
-                  <option value="60">Next 60 days</option>
-                  <option value="90">Next 90 days</option>
+                  <option value="30">Komende 30 dagen</option>
+                  <option value="60">Komende 60 dagen</option>
+                  <option value="90">Komende 90 dagen</option>
                 </select>
               </div>
 
               <div class="form-actions">
-                <button type="submit" class="btn btn-primary">Save Preferences</button>
+                <button type="submit" class="btn btn-primary">Voorkeuren opslaan</button>
               </div>
             </form>
           </article>
 
           <article class="panel-card">
-            <h3 class="panel-title">Backup &amp; Restore (JSON)</h3>
-            <p class="panel-subtitle">Export your full SQLite state (balance, bills, overrides, IOUs) or restore from a JSON file.</p>
+            <h3 class="panel-title">Back-up &amp; herstel (JSON)</h3>
+            <p class="panel-subtitle">Exporteer je volledige database (saldo, rekeningen, aanpassingen, tegoeden) of zet een JSON-bestand terug.</p>
             <div class="backup-actions">
-              <button type="button" id="btn-export-json" class="btn btn-secondary">Export JSON Backup</button>
+              <button type="button" id="btn-export-json" class="btn btn-secondary">JSON-back-up exporteren</button>
               <label class="btn btn-secondary file-btn" for="import-json-input">
-                Import JSON Backup
+                JSON-back-up importeren
                 <input type="file" id="import-json-input" accept="application/json,.json" class="visually-hidden">
               </label>
             </div>
 
             <hr class="divider">
 
-            <h3 class="panel-title">Reset Data</h3>
-            <p class="panel-subtitle">Restore sample EUR demo entries or wipe everything to start from a clean slate.</p>
+            <h3 class="panel-title">Gegevens resetten</h3>
+            <p class="panel-subtitle">Herstel realistische Nederlandse demogegevens of wis alles om opnieuw te beginnen.</p>
             <div class="backup-actions">
-              <button type="button" id="btn-load-demo" class="btn btn-secondary">Load Demo Data</button>
-              <button type="button" id="btn-clear-data" class="btn btn-danger">Clear All Data</button>
+              <button type="button" id="btn-load-demo" class="btn btn-secondary">Demogegevens laden</button>
+              <button type="button" id="btn-clear-data" class="btn btn-danger">Alle gegevens wissen</button>
             </div>
           </article>
 
           <article class="panel-card">
-            <h3 class="panel-title">Security &amp; Account</h3>
-            <p id="settings-account-label" class="panel-subtitle">Signed in</p>
+            <h3 class="panel-title">Beveiliging &amp; account</h3>
+            <p id="settings-account-label" class="panel-subtitle">Ingelogd</p>
             <form id="change-password-form" class="stack-form" style="margin-top: 12px;" novalidate>
               <div class="field">
-                <label for="cp-current">Current Password</label>
+                <label for="cp-current">Huidig wachtwoord</label>
                 <input
                   type="password"
                   id="cp-current"
@@ -390,13 +390,13 @@
                   data-error="cp-current-error"
                 >
                 <div id="cp-current-error" class="error-msg">
-                  <span role="img" aria-label="Error">!</span> Current password is required.
+                  <span role="img" aria-label="Fout">!</span> Vul je huidige wachtwoord in.
                 </div>
               </div>
 
               <div class="field">
-                <label for="cp-new">New Password</label>
-                <span id="cp-new-hint" class="hint">Minimum 8 characters</span>
+                <label for="cp-new">Nieuw wachtwoord</label>
+                <span id="cp-new-hint" class="hint">Minimaal 8 tekens</span>
                 <input
                   type="password"
                   id="cp-new"
@@ -408,12 +408,12 @@
                   data-error="cp-new-error"
                 >
                 <div id="cp-new-error" class="error-msg">
-                  <span role="img" aria-label="Error">!</span> New password must be at least 8 characters.
+                  <span role="img" aria-label="Fout">!</span> Nieuw wachtwoord moet minimaal 8 tekens bevatten.
                 </div>
               </div>
 
               <div class="field">
-                <label for="cp-confirm">Confirm New Password</label>
+                <label for="cp-confirm">Bevestig nieuw wachtwoord</label>
                 <input
                   type="password"
                   id="cp-confirm"
@@ -424,13 +424,13 @@
                   data-error="cp-confirm-error"
                 >
                 <div id="cp-confirm-error" class="error-msg">
-                  <span role="img" aria-label="Error">!</span> Confirm your new password.
+                  <span role="img" aria-label="Fout">!</span> Bevestig je nieuwe wachtwoord.
                 </div>
               </div>
 
               <div class="form-actions">
-                <button type="button" id="btn-settings-logout" class="btn btn-ghost">Sign Out</button>
-                <button type="submit" class="btn btn-primary">Update Password</button>
+                <button type="button" id="btn-settings-logout" class="btn btn-ghost">Uitloggen</button>
+                <button type="submit" class="btn btn-primary">Wachtwoord bijwerken</button>
               </div>
             </form>
           </article>
@@ -439,16 +439,16 @@
     </main>
   </div>
 
-  <!-- DIALOG: Update Current Balance -->
+  <!-- DIALOG: Huidig saldo bijwerken -->
   <dialog id="dialog-balance" closedby="any" aria-labelledby="dialog-balance-title" class="modal-dialog modal-sm">
     <div class="modal-header">
-      <h1 id="dialog-balance-title" class="modal-title">Update Current Balance</h1>
-      <button type="button" class="btn-icon" data-close-dialog="dialog-balance" aria-label="Close dialog">✕</button>
+      <h1 id="dialog-balance-title" class="modal-title">Huidig saldo bijwerken</h1>
+      <button type="button" class="btn-icon" data-close-dialog="dialog-balance" aria-label="Venster sluiten">✕</button>
     </div>
     <form id="balance-form" class="stack-form" novalidate>
       <div class="field">
-        <label for="balance-input">Real Bank Balance (€)</label>
-        <span id="balance-hint" class="hint">Live anchor as of today. All future timeline balances recalculate immediately.</span>
+        <label for="balance-input">Werkelijk banksaldo (€)</label>
+        <span id="balance-hint" class="hint">Live ankerpunt per vandaag. Alle toekomstige saldi worden direct herberekend.</span>
         <input
           type="number"
           step="0.01"
@@ -460,21 +460,21 @@
           data-error="balance-error"
         >
         <div id="balance-error" class="error-msg">
-          <span role="img" aria-label="Error">!</span> Please enter a valid euro amount (e.g. 1850.00).
+          <span role="img" aria-label="Fout">!</span> Vul een geldig bedrag in euro's in (bijv. 1850.00).
         </div>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-ghost" data-close-dialog="dialog-balance">Cancel</button>
-        <button type="submit" class="btn btn-primary">Save Live Balance</button>
+        <button type="button" class="btn btn-ghost" data-close-dialog="dialog-balance">Annuleren</button>
+        <button type="submit" class="btn btn-primary">Live saldo opslaan</button>
       </div>
     </form>
   </dialog>
 
-  <!-- DIALOG: Add / Edit Bill or Income Series -->
+  <!-- DIALOG: Betaling of inkomen toevoegen / bewerken -->
   <dialog id="dialog-item" closedby="any" aria-labelledby="dialog-item-title" class="modal-dialog">
     <div class="modal-header">
-      <h1 id="dialog-item-title" class="modal-title">Add Payment or Income</h1>
-      <button type="button" class="btn-icon" data-close-dialog="dialog-item" aria-label="Close dialog">✕</button>
+      <h1 id="dialog-item-title" class="modal-title">Betaling of inkomen toevoegen</h1>
+      <button type="button" class="btn-icon" data-close-dialog="dialog-item" aria-label="Venster sluiten">✕</button>
     </div>
     <form id="item-form" class="stack-form" novalidate>
       <input type="hidden" id="item-id" name="id">
@@ -483,14 +483,14 @@
         <div class="field">
           <label for="item-type">Type</label>
           <select id="item-type" name="type">
-            <option value="expense">Expense (Bill / Payment)</option>
-            <option value="income">Income (Salary / Gig)</option>
+            <option value="expense">Uitgave (Rekening / betaling)</option>
+            <option value="income">Inkomen (Salaris / opdracht)</option>
           </select>
         </div>
 
         <div class="field">
-          <label for="item-amount">Amount (€)</label>
-          <span id="item-amount-hint" class="hint">Positive amount in EUR</span>
+          <label for="item-amount">Bedrag (€)</label>
+          <span id="item-amount-hint" class="hint">Positief bedrag in EUR</span>
           <input
             type="number"
             step="0.01"
@@ -502,14 +502,14 @@
             data-error="item-amount-error"
           >
           <div id="item-amount-error" class="error-msg">
-            <span role="img" aria-label="Error">!</span> Enter an amount greater than €0.00.
+            <span role="img" aria-label="Fout">!</span> Vul een bedrag groter dan € 0,00 in.
           </div>
         </div>
       </div>
 
       <div class="form-row-2">
         <div class="field">
-          <label for="item-name">Name</label>
+          <label for="item-name">Naam</label>
           <input
             type="text"
             id="item-name"
@@ -517,38 +517,38 @@
             required
             maxlength="120"
             autofocus
-            placeholder="e.g. Apartment Rent"
+            placeholder="bijv. Huur appartement"
             data-error="item-name-error"
           >
           <div id="item-name-error" class="error-msg">
-            <span role="img" aria-label="Error">!</span> Name is required.
+            <span role="img" aria-label="Fout">!</span> Naam is verplicht.
           </div>
         </div>
 
         <div class="field">
-          <label for="item-category">Category</label>
-          <input type="text" id="item-category" name="category" maxlength="48" placeholder="e.g. Housing, Salary, Utilities">
+          <label for="item-category">Categorie</label>
+          <input type="text" id="item-category" name="category" maxlength="48" placeholder="bijv. Wonen, Salaris, Energie">
         </div>
       </div>
 
       <div class="form-row-2">
         <div class="field">
-          <label for="item-start-date">Start / Due Date</label>
+          <label for="item-start-date">Start- / vervaldatum</label>
           <input type="date" id="item-start-date" name="start_date" required data-error="item-start-error">
           <div id="item-start-error" class="error-msg">
-            <span role="img" aria-label="Error">!</span> Choose a valid start date.
+            <span role="img" aria-label="Fout">!</span> Kies een geldige startdatum.
           </div>
         </div>
 
         <div class="field">
-          <label for="item-frequency">Frequency</label>
+          <label for="item-frequency">Frequentie</label>
           <select id="item-frequency" name="frequency">
-            <option value="once">One-time</option>
-            <option value="weekly">Weekly</option>
-            <option value="biweekly">Bi-weekly (every 2 weeks)</option>
-            <option value="monthly" selected>Monthly</option>
-            <option value="quarterly">Quarterly</option>
-            <option value="yearly">Yearly</option>
+            <option value="once">Eenmalig</option>
+            <option value="weekly">Wekelijks</option>
+            <option value="biweekly">Tweewekelijks (elke 2 weken)</option>
+            <option value="monthly" selected>Maandelijks</option>
+            <option value="quarterly">Per kwartaal</option>
+            <option value="yearly">Jaarlijks</option>
           </select>
         </div>
       </div>
@@ -556,25 +556,25 @@
       <div id="item-recurrence-options" class="recurrence-box">
         <div class="form-row-2">
           <div class="field">
-            <label for="item-end-mode">Duration / End Condition</label>
+            <label for="item-end-mode">Looptijd / eindvoorwaarde</label>
             <select id="item-end-mode" name="end_mode">
-              <option value="indefinite">Ongoing (indefinite)</option>
-              <option value="until_date">Until specific end date</option>
-              <option value="occurrences">For X occurrences (installments)</option>
+              <option value="indefinite">Doorlopend (onbepaald)</option>
+              <option value="until_date">Tot specifieke einddatum</option>
+              <option value="occurrences">Voor X termijnen</option>
             </select>
           </div>
 
           <div class="field" id="field-end-date" hidden>
-            <label for="item-end-date">End Date</label>
+            <label for="item-end-date">Einddatum</label>
             <input type="date" id="item-end-date" name="end_date" data-error="item-end-date-error">
             <div id="item-end-date-error" class="error-msg">
-              <span role="img" aria-label="Error">!</span> Provide a valid end date.
+              <span role="img" aria-label="Fout">!</span> Kies een geldige einddatum.
             </div>
           </div>
 
           <div class="field" id="field-max-occurrences" hidden>
-            <label for="item-max-occurrences">Total Occurrences</label>
-            <span id="item-occ-hint" class="hint">e.g. 12 for 12 monthly installments</span>
+            <label for="item-max-occurrences">Aantal termijnen</label>
+            <span id="item-occ-hint" class="hint">bijv. 12 voor 12 maandelijkse termijnen</span>
             <input
               type="number"
               min="1"
@@ -586,34 +586,34 @@
               data-error="item-max-occ-error"
             >
             <div id="item-max-occ-error" class="error-msg">
-              <span role="img" aria-label="Error">!</span> Enter at least 1 occurrence.
+              <span role="img" aria-label="Fout">!</span> Vul minimaal 1 termijn in.
             </div>
           </div>
         </div>
 
         <label class="toggle-control" id="field-mark-past-settled">
           <input type="checkbox" id="item-mark-past-settled">
-          <span>Mark occurrences before today as already paid/settled</span>
+          <span>Termijnen vóór vandaag direct als betaald markeren</span>
         </label>
       </div>
 
       <div class="field">
-        <label for="item-notes">Notes (optional)</label>
-        <input type="text" id="item-notes" name="notes" maxlength="500" placeholder="Optional reference">
+        <label for="item-notes">Notities (optioneel)</label>
+        <input type="text" id="item-notes" name="notes" maxlength="500" placeholder="Optionele toelichting">
       </div>
 
       <div class="modal-footer">
-        <button type="button" class="btn btn-ghost" data-close-dialog="dialog-item">Cancel</button>
-        <button type="submit" class="btn btn-primary" id="btn-save-item">Save Item</button>
+        <button type="button" class="btn btn-ghost" data-close-dialog="dialog-item">Annuleren</button>
+        <button type="submit" class="btn btn-primary" id="btn-save-item">Opslaan</button>
       </div>
     </form>
   </dialog>
 
-  <!-- DIALOG: Edit Single Occurrence vs Entire Series -->
+  <!-- DIALOG: Enkele termijn bewerken vs hele reeks -->
   <dialog id="dialog-occurrence" closedby="any" aria-labelledby="dialog-occ-title" class="modal-dialog modal-sm">
     <div class="modal-header">
-      <h1 id="dialog-occ-title" class="modal-title">Edit Occurrence</h1>
-      <button type="button" class="btn-icon" data-close-dialog="dialog-occurrence" aria-label="Close dialog">✕</button>
+      <h1 id="dialog-occ-title" class="modal-title">Termijn bewerken</h1>
+      <button type="button" class="btn-icon" data-close-dialog="dialog-occurrence" aria-label="Venster sluiten">✕</button>
     </div>
     <form id="occurrence-form" class="stack-form" novalidate>
       <input type="hidden" id="occ-item-id">
@@ -621,149 +621,149 @@
       <p id="occ-context" class="hint"></p>
 
       <div class="field">
-        <label for="occ-name">Occurrence Label</label>
+        <label for="occ-name">Omschrijving van deze termijn</label>
         <input type="text" id="occ-name" required maxlength="120" autofocus data-error="occ-name-error">
         <div id="occ-name-error" class="error-msg">
-          <span role="img" aria-label="Error">!</span> Label is required.
+          <span role="img" aria-label="Fout">!</span> Omschrijving is verplicht.
         </div>
       </div>
 
       <div class="form-row-2">
         <div class="field">
-          <label for="occ-date">Date</label>
+          <label for="occ-date">Datum</label>
           <input type="date" id="occ-date" required data-error="occ-date-error">
           <div id="occ-date-error" class="error-msg">
-            <span role="img" aria-label="Error">!</span> Valid date required.
+            <span role="img" aria-label="Fout">!</span> Geldige datum vereist.
           </div>
         </div>
 
         <div class="field">
-          <label for="occ-amount">Amount (€)</label>
+          <label for="occ-amount">Bedrag (€)</label>
           <input type="number" step="0.01" min="0.01" id="occ-amount" required data-error="occ-amount-error">
           <div id="occ-amount-error" class="error-msg">
-            <span role="img" aria-label="Error">!</span> Amount must be &gt; €0.00.
+            <span role="img" aria-label="Fout">!</span> Bedrag moet &gt; € 0,00 zijn.
           </div>
         </div>
       </div>
 
       <div class="occ-quick-actions">
-        <button type="button" id="btn-occ-pause" class="btn btn-secondary btn-sm">Pause This Occurrence</button>
-        <button type="button" id="btn-occ-delete" class="btn btn-danger btn-sm">Delete This Occurrence</button>
-        <button type="button" id="btn-occ-edit-series" class="btn btn-ghost btn-sm">Edit Entire Series…</button>
+        <button type="button" id="btn-occ-pause" class="btn btn-secondary btn-sm">Deze termijn pauzeren</button>
+        <button type="button" id="btn-occ-delete" class="btn btn-danger btn-sm">Deze termijn verwijderen</button>
+        <button type="button" id="btn-occ-edit-series" class="btn btn-ghost btn-sm">Hele reeks bewerken…</button>
       </div>
 
       <div class="modal-footer">
-        <button type="button" class="btn btn-ghost" data-close-dialog="dialog-occurrence">Cancel</button>
-        <button type="submit" class="btn btn-primary">Save Occurrence</button>
+        <button type="button" class="btn btn-ghost" data-close-dialog="dialog-occurrence">Annuleren</button>
+        <button type="submit" class="btn btn-primary">Termijn opslaan</button>
       </div>
     </form>
   </dialog>
 
-  <!-- DIALOG: Add / Edit IOU -->
+  <!-- DIALOG: Tegoed toevoegen / bewerken -->
   <dialog id="dialog-iou" closedby="any" aria-labelledby="dialog-iou-title" class="modal-dialog modal-sm">
     <div class="modal-header">
-      <h1 id="dialog-iou-title" class="modal-title">Add Money Owed to Me</h1>
-      <button type="button" class="btn-icon" data-close-dialog="dialog-iou" aria-label="Close dialog">✕</button>
+      <h1 id="dialog-iou-title" class="modal-title">Tegoed toevoegen</h1>
+      <button type="button" class="btn-icon" data-close-dialog="dialog-iou" aria-label="Venster sluiten">✕</button>
     </div>
     <form id="iou-form" class="stack-form" novalidate>
       <input type="hidden" id="iou-id">
 
       <div class="field">
-        <label for="iou-person">Person's Name</label>
-        <span id="iou-person-hint" class="hint">Same name groups totals together automatically.</span>
+        <label for="iou-person">Naam van persoon</label>
+        <span id="iou-person-hint" class="hint">Dezelfde naam wordt automatisch per persoon opgeteld.</span>
         <input
           type="text"
           id="iou-person"
           required
           maxlength="80"
           autofocus
-          placeholder="e.g. Alex de Vries"
+          placeholder="bijv. Alex de Vries"
           aria-describedby="iou-person-hint"
           data-error="iou-person-error"
         >
         <div id="iou-person-error" class="error-msg">
-          <span role="img" aria-label="Error">!</span> Person's name is required.
+          <span role="img" aria-label="Fout">!</span> Naam van de persoon is verplicht.
         </div>
       </div>
 
       <div class="form-row-2">
         <div class="field">
-          <label for="iou-amount">Amount Lent (€)</label>
+          <label for="iou-amount">Uitgeleend bedrag (€)</label>
           <input type="number" step="0.01" min="0.01" id="iou-amount" required data-error="iou-amount-error">
           <div id="iou-amount-error" class="error-msg">
-            <span role="img" aria-label="Error">!</span> Amount must be &gt; €0.00.
+            <span role="img" aria-label="Fout">!</span> Bedrag moet &gt; € 0,00 zijn.
           </div>
         </div>
 
         <div class="field">
-          <label for="iou-paid">Already Repaid (€)</label>
+          <label for="iou-paid">Al terugbetaald (€)</label>
           <input type="number" step="0.01" min="0" id="iou-paid" value="0.00">
         </div>
       </div>
 
       <div class="field">
-        <label for="iou-description">Description</label>
-        <input type="text" id="iou-description" maxlength="200" placeholder="e.g. Concert tickets, dinner split">
+        <label for="iou-description">Omschrijving</label>
+        <input type="text" id="iou-description" maxlength="200" placeholder="bijv. Concertkaarten, etentje gedeeld">
       </div>
 
       <div class="form-row-2">
         <div class="field">
-          <label for="iou-date-lent">Date Lent</label>
+          <label for="iou-date-lent">Datum uitgeleend</label>
           <input type="date" id="iou-date-lent" required data-error="iou-date-error">
           <div id="iou-date-error" class="error-msg">
-            <span role="img" aria-label="Error">!</span> Date lent is required.
+            <span role="img" aria-label="Fout">!</span> Datum uitgeleend is verplicht.
           </div>
         </div>
 
         <div class="field">
-          <label for="iou-payback-date">Expected Payback (optional)</label>
+          <label for="iou-payback-date">Verwachte terugbetaling (optioneel)</label>
           <input type="date" id="iou-payback-date">
         </div>
       </div>
 
       <div class="modal-footer">
-        <button type="button" class="btn btn-ghost" data-close-dialog="dialog-iou">Cancel</button>
-        <button type="submit" class="btn btn-primary">Save IOU</button>
+        <button type="button" class="btn btn-ghost" data-close-dialog="dialog-iou">Annuleren</button>
+        <button type="submit" class="btn btn-primary">Tegoed opslaan</button>
       </div>
     </form>
   </dialog>
 
-  <!-- DIALOG: Record Partial/Full IOU Payment -->
+  <!-- DIALOG: Terugbetaling vastleggen -->
   <dialog id="dialog-iou-payment" closedby="any" aria-labelledby="dialog-iou-pay-title" class="modal-dialog modal-sm">
     <div class="modal-header">
-      <h1 id="dialog-iou-pay-title" class="modal-title">Record Repayment</h1>
-      <button type="button" class="btn-icon" data-close-dialog="dialog-iou-payment" aria-label="Close dialog">✕</button>
+      <h1 id="dialog-iou-pay-title" class="modal-title">Terugbetaling vastleggen</h1>
+      <button type="button" class="btn-icon" data-close-dialog="dialog-iou-payment" aria-label="Venster sluiten">✕</button>
     </div>
     <form id="iou-payment-form" class="stack-form" novalidate>
       <input type="hidden" id="iou-pay-id">
       <p id="iou-pay-summary" class="hint"></p>
 
       <div class="field">
-        <label for="iou-pay-amount">Amount Received (€)</label>
+        <label for="iou-pay-amount">Ontvangen bedrag (€)</label>
         <input type="number" step="0.01" min="0.01" id="iou-pay-amount" required autofocus data-error="iou-pay-error">
         <div id="iou-pay-error" class="error-msg">
-          <span role="img" aria-label="Error">!</span> Enter an amount greater than €0.00.
+          <span role="img" aria-label="Fout">!</span> Vul een bedrag groter dan € 0,00 in.
         </div>
       </div>
 
       <div class="modal-footer">
-        <button type="button" class="btn btn-ghost" data-close-dialog="dialog-iou-payment">Cancel</button>
-        <button type="button" id="btn-iou-mark-full" class="btn btn-secondary">Mark Fully Paid</button>
-        <button type="submit" class="btn btn-primary">Record Partial Payment</button>
+        <button type="button" class="btn btn-ghost" data-close-dialog="dialog-iou-payment">Annuleren</button>
+        <button type="button" id="btn-iou-mark-full" class="btn btn-secondary">Volledig betaald</button>
+        <button type="submit" class="btn btn-primary">Deelbetaling opslaan</button>
       </div>
     </form>
   </dialog>
 
-  <!-- DIALOG: Confirm Destructive Action -->
+  <!-- DIALOG: Bevestiging -->
   <dialog id="dialog-confirm" closedby="any" aria-labelledby="dialog-confirm-title" class="modal-dialog modal-sm">
     <div class="modal-header">
-      <h1 id="dialog-confirm-title" class="modal-title">Confirm Action</h1>
-      <button type="button" class="btn-icon" data-close-dialog="dialog-confirm" aria-label="Close dialog">✕</button>
+      <h1 id="dialog-confirm-title" class="modal-title">Actie bevestigen</h1>
+      <button type="button" class="btn-icon" data-close-dialog="dialog-confirm" aria-label="Venster sluiten">✕</button>
     </div>
     <p id="dialog-confirm-message" class="confirm-message"></p>
     <form method="dialog" class="modal-footer">
-      <button value="cancel" class="btn btn-ghost" autofocus>Cancel</button>
-      <button value="confirm" id="dialog-confirm-btn" class="btn btn-danger">Confirm</button>
+      <button value="cancel" class="btn btn-ghost" autofocus>Annuleren</button>
+      <button value="confirm" id="dialog-confirm-btn" class="btn btn-danger">Bevestigen</button>
     </form>
   </dialog>
 

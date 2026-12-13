@@ -30,18 +30,18 @@ export function loadDemoData(db, today = todayIso()) {
       : base.add({ months: 1 }).with({ day: 25 }).toString();
 
     createItem(db, {
-      name: 'Monthly Salary',
+      name: 'Maandsalaris',
       type: 'income',
       amount_cents: 310000,
-      category: 'Salary',
+      category: 'Salaris',
       start_date: salaryStart,
       frequency: 'monthly',
       end_mode: 'indefinite',
-      notes: 'Primary net monthly salary'
+      notes: 'Netto maandsalaris'
     });
 
     createItem(db, {
-      name: 'Freelance Retainer',
+      name: 'Freelance opdracht',
       type: 'income',
       amount_cents: 45000,
       category: 'Freelance',
@@ -49,54 +49,54 @@ export function loadDemoData(db, today = todayIso()) {
       frequency: 'monthly',
       end_mode: 'until_date',
       end_date: base.add({ months: 6 }).toString(),
-      notes: 'Monthly advisory retainer'
+      notes: 'Maandelijkse adviesvergoeding'
     });
 
-    // Apartment Rent: 1st of next month
+    // Huur appartement: 1e van volgende maand
     const nextMonthFirst = base.add({ months: 1 }).with({ day: 1 }).toString();
     createItem(db, {
-      name: 'Apartment Rent',
+      name: 'Huur appartement',
       type: 'expense',
       amount_cents: 115000,
-      category: 'Housing',
+      category: 'Wonen',
       start_date: nextMonthFirst,
       frequency: 'monthly',
       end_mode: 'indefinite',
-      notes: 'Monthly apartment lease'
+      notes: 'Maandelijkse huur'
     });
 
     createItem(db, {
-      name: 'Health Insurance',
+      name: 'Zorgverzekering',
       type: 'expense',
       amount_cents: 14850,
-      category: 'Insurance',
+      category: 'Verzekeringen',
       start_date: addDays(today, 4),
       frequency: 'monthly',
       end_mode: 'indefinite'
     });
 
     createItem(db, {
-      name: 'Energy & Internet',
+      name: 'Energie & internet',
       type: 'expense',
       amount_cents: 18500,
-      category: 'Utilities',
+      category: 'Nutsvoorzieningen',
       start_date: addDays(today, 7),
       frequency: 'monthly',
       end_mode: 'indefinite'
     });
 
-    // Laptop Installment: 12 monthly payments starting 3 months ago, 3 already settled ("3/12 paid")
+    // Laptop afbetaling: 12 maandelijkse termijnen, 3 reeds betaald ("3/12 betaald")
     const laptopStart = base.subtract({ months: 3 }).add({ days: 5 }).toString();
     const laptopItem = createItem(db, {
-      name: 'Laptop Installment',
+      name: 'Laptop afbetaling',
       type: 'expense',
       amount_cents: 12500,
-      category: 'Tech',
+      category: 'Elektronica',
       start_date: laptopStart,
       frequency: 'monthly',
       end_mode: 'occurrences',
       max_occurrences: 12,
-      notes: '0% APR hardware financing'
+      notes: '0% rente afbetalingsplan'
     });
 
     for (let idx = 0; idx < 3; idx++) {
@@ -108,53 +108,53 @@ export function loadDemoData(db, today = todayIso()) {
     }
 
     createItem(db, {
-      name: 'Weekly Groceries',
+      name: 'Wekelijkse boodschappen',
       type: 'expense',
       amount_cents: 9500,
-      category: 'Food',
+      category: 'Boodschappen',
       start_date: addDays(today, 2),
       frequency: 'weekly',
       end_mode: 'indefinite'
     });
 
     createItem(db, {
-      name: 'Gym Membership',
+      name: 'Sportschool',
       type: 'expense',
       amount_cents: 3990,
-      category: 'Health',
+      category: 'Gezondheid',
       start_date: addDays(today, 14),
       frequency: 'monthly',
       end_mode: 'indefinite'
     });
 
     createItem(db, {
-      name: 'Car Insurance',
+      name: 'Autoverzekering',
       type: 'expense',
       amount_cents: 24000,
-      category: 'Transport',
+      category: 'Vervoer',
       start_date: addDays(today, 22),
       frequency: 'quarterly',
       end_mode: 'indefinite'
     });
 
-    // One-time Car Service within 9 days so timeline displays a dip below €200 / €0 for clear visual alerting
+    // Eenmalige garagebeurt binnen 9 dagen zodat rode waarschuwing direct zichtbaar is
     createItem(db, {
-      name: 'Car Service & Tires',
+      name: 'Grote beurt & winterbanden',
       type: 'expense',
       amount_cents: 155000,
-      category: 'Transport',
+      category: 'Vervoer',
       start_date: addDays(today, 9),
       frequency: 'once',
       end_mode: 'indefinite',
-      notes: 'Annual garage service + winter tires'
+      notes: 'Jaarlijks onderhoud + bandenwissel'
     });
 
-    // IOUs: two entries for Alex de Vries to exercise per-person grouping
+    // Tegoeden: twee posten voor Alex de Vries om groepering per persoon te testen
     createIou(db, {
       person_name: 'Alex de Vries',
       amount_cents: 12000,
       paid_cents: 0,
-      description: 'Concert tickets',
+      description: 'Concertkaarten',
       date_lent: addDays(today, -14),
       expected_payback_date: addDays(today, 10)
     });
@@ -163,7 +163,7 @@ export function loadDemoData(db, today = todayIso()) {
       person_name: 'Alex de Vries',
       amount_cents: 6500,
       paid_cents: 2500,
-      description: 'Shared dinner split',
+      description: 'Etentje gedeeld',
       date_lent: addDays(today, -6),
       expected_payback_date: null
     });
@@ -172,7 +172,7 @@ export function loadDemoData(db, today = todayIso()) {
       person_name: 'Maya Lindqvist',
       amount_cents: 25000,
       paid_cents: 0,
-      description: 'Train pass advance',
+      description: 'Treinabonnement voorgeschoten',
       date_lent: addDays(today, -20),
       expected_payback_date: addDays(today, 18)
     });
@@ -181,7 +181,7 @@ export function loadDemoData(db, today = todayIso()) {
       person_name: 'Samira Bakker',
       amount_cents: 4500,
       paid_cents: 4500,
-      description: 'Coffee & supplies',
+      description: 'Koffie & boodschappen',
       date_lent: addDays(today, -28),
       expected_payback_date: addDays(today, -5)
     });

@@ -7,7 +7,7 @@ export function renderCashflowChart(container, dailySeries, safetyThresholdCents
   container.innerHTML = '';
 
   if (!dailySeries || dailySeries.length === 0) {
-    container.innerHTML = '<div class="empty-state">No forecast data to plot.</div>';
+    container.innerHTML = '<div class="empty-state">Geen prognosegegevens om weer te geven.</div>';
     return;
   }
 
@@ -86,7 +86,7 @@ export function renderCashflowChart(container, dailySeries, safetyThresholdCents
   svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
   svg.setAttribute('class', 'chart-svg');
   svg.setAttribute('role', 'img');
-  svg.setAttribute('aria-label', 'Projected daily EUR cashflow balance chart');
+  svg.setAttribute('aria-label', 'Verwacht dagelijks kasstroomverloop in euro');
 
   svg.innerHTML = `
     <defs>
@@ -152,9 +152,9 @@ export function renderCashflowChart(container, dailySeries, safetyThresholdCents
     hoverDot.setAttribute('fill', pt.is_below_threshold ? '#f87171' : '#38bdf8');
 
     const statusNote = pt.is_negative
-      ? ' · Negative!'
+      ? ' · Negatief!'
       : pt.balance_cents < floorCents
-        ? ' · Below safety floor'
+        ? ' · Onder veiligheidsbuffer'
         : '';
 
     tooltip.hidden = false;

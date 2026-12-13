@@ -339,14 +339,14 @@ function resolveAuthSession(db, req) {
 function validateUsername(raw) {
   const username = typeof raw === 'string' ? raw.trim() : '';
   if (username.length < 2 || username.length > 48) {
-    throw new HttpError(400, 'Username must be between 2 and 48 characters');
+    throw new HttpError(400, 'Gebruikersnaam moet tussen 2 en 48 tekens lang zijn');
   }
   return username;
 }
 
-function validatePassword(raw, label = 'Password') {
+function validatePassword(raw, label = 'Wachtwoord') {
   if (typeof raw !== 'string' || raw.length < 8 || raw.length > 128) {
-    throw new HttpError(400, `${label} must be between 8 and 128 characters`);
+    throw new HttpError(400, `${label} moet tussen 8 en 128 tekens lang zijn`);
   }
   return raw;
 }
@@ -392,11 +392,11 @@ export function createAppServer(db) {
 
       if (method === 'POST' && pathname === '/api/auth/setup') {
         if (countUsers(db) > 0) {
-          throw new HttpError(403, 'Owner account is already configured');
+          throw new HttpError(403, 'Eigenaarsaccount is al ingesteld');
         }
         const body = await readJsonBody(req);
         const username = validateUsername(body.username);
-        const password = validatePassword(body.password, 'Password');
+        const password = validatePassword(body.password, 'Wachtwoord');
         const remember = body.remember !== false;
 
         const user = createUser(db, username, hashPassword(password));
@@ -412,7 +412,7 @@ export function createAppServer(db) {
       if (method === 'POST' && pathname === '/api/auth/login') {
         const ip = getClientIp(req);
         if (!checkLoginRateLimit(ip)) {
-          throw new HttpError(429, 'Too many failed login attempts. Please try again in 15 minutes.');
+          throw new HttpError(429, 'Te veel mislukte inlogpogingen. Probeer het over 15 minuten opnieuw.');
         }
 
         const body = await readJsonBody(req);
@@ -423,7 +423,7 @@ export function createAppServer(db) {
         const user = username ? getUserByUsername(db, username) : null;
         if (!user || !verifyPassword(password, user.password_hash)) {
           recordLoginFailure(ip);
-          throw new HttpError(401, 'Invalid username or password');
+          throw new HttpError(401, 'Ongeldige gebruikersnaam of wachtwoord');
         }
 
         clearLoginFailures(ip);
@@ -454,17 +454,17 @@ export function createAppServer(db) {
         const session = resolveAuthSession(db, req);
         if (!session) {
           return sendJson(res, 401, {
-            error: 'Authentication required',
+            error: 'Inloggen vereist',
             needs_setup: countUsers(db) === 0
           });
         }
         const body = await readJsonBody(req);
         const currentPassword = typeof body.current_password === 'string' ? body.current_password : '';
-        const newPassword = validatePassword(body.new_password, 'New password');
+        const newPassword = validatePassword(body.new_password, 'Nieuw wachtwoord');
 
         const user = getUserById(db, session.user_id);
         if (!user || !verifyPassword(currentPassword, user.password_hash)) {
-          throw new HttpError(401, 'Current password is incorrect');
+          throw new HttpError(401, 'Huidig wachtwoord is onjuist');
         }
 
         updateUserPassword(db, user.id, hashPassword(newPassword));
@@ -483,7 +483,7 @@ export function createAppServer(db) {
         const session = resolveAuthSession(db, req);
         if (!session) {
           return sendJson(res, 401, {
-            error: 'Authentication required',
+            error: 'Inloggen vereist',
             needs_setup: countUsers(db) === 0
           });
         }

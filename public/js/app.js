@@ -63,23 +63,23 @@ function showAuthScreen({ needsSetup }) {
   document.getElementById('auth-remember').checked = true;
   passwordInput.type = 'password';
   const toggleBtn = document.getElementById('btn-toggle-password');
-  toggleBtn.textContent = 'Show';
+  toggleBtn.textContent = 'Toon';
   toggleBtn.setAttribute('aria-pressed', 'false');
 
   if (state.needsSetup) {
-    title.textContent = 'Create Owner Account';
-    subtitle.textContent = 'Set up your personal login to protect your EuroFlow cashflow data.';
+    title.textContent = 'Eigenaarsaccount aanmaken';
+    subtitle.textContent = 'Stel je persoonlijke login in om je EuroFlow-gegevens te beveiligen.';
     confirmField.hidden = false;
     confirmInput.required = true;
     passwordInput.setAttribute('autocomplete', 'new-password');
-    submitBtn.textContent = 'Create Account & Sign In';
+    submitBtn.textContent = 'Account aanmaken & inloggen';
   } else {
-    title.textContent = 'Sign in to EuroFlow';
-    subtitle.textContent = 'Personal finance & EUR cashflow forecasting';
+    title.textContent = 'Inloggen bij EuroFlow';
+    subtitle.textContent = 'Persoonlijke financiën & kasstroomprognose (EUR)';
     confirmField.hidden = true;
     confirmInput.required = false;
     passwordInput.setAttribute('autocomplete', 'current-password');
-    submitBtn.textContent = 'Sign In';
+    submitBtn.textContent = 'Inloggen';
   }
 
   document.getElementById('auth-username').focus();
@@ -93,7 +93,7 @@ function showAppShell(username) {
   document.getElementById('app-shell').hidden = false;
   const accountLabel = document.getElementById('settings-account-label');
   if (accountLabel) {
-    accountLabel.textContent = username ? `Signed in as ${username}` : 'Signed in';
+    accountLabel.textContent = username ? `Ingelogd als ${username}` : 'Ingelogd';
   }
 }
 
@@ -113,7 +113,7 @@ async function api(path, options = {}) {
     if (res.status === 401 && !path.startsWith('/api/auth/')) {
       showAuthScreen({ needsSetup: Boolean(data?.needs_setup) });
     }
-    throw new Error(data?.error || `Request failed (${res.status})`);
+    throw new Error(data?.error || `Verzoek mislukt (${res.status})`);
   }
   return data;
 }
@@ -144,7 +144,7 @@ function closeDialog(id) {
   }
 }
 
-function confirmAction(title, message, confirmLabel = 'Confirm') {
+function confirmAction(title, message, confirmLabel = 'Bevestigen') {
   return new Promise((resolve) => {
     const dialog = document.getElementById('dialog-confirm');
     document.getElementById('dialog-confirm-title').textContent = title;
@@ -200,12 +200,12 @@ function renderDashboard() {
   balEl.textContent = formatEur(kpis.current_balance_cents);
   balEl.className = `kpi-value ${kpis.current_balance_cents < 0 ? 'text-danger' : ''}`;
   document.getElementById('kpi-balance-updated').textContent =
-    `Updated ${formatTimestamp(kpis.balance_updated_at)}`;
+    `Bijgewerkt ${formatTimestamp(kpis.balance_updated_at)}`;
 
   // KPI 2: Upcoming Bills this month
   document.getElementById('kpi-upcoming-bills').textContent = formatEur(kpis.upcoming_bills_month_cents);
   document.getElementById('kpi-upcoming-count').textContent =
-    `${kpis.upcoming_bills_month_count} remaining this month`;
+    `${kpis.upcoming_bills_month_count} resterend deze maand`;
 
   // KPI 3: Projected Month-End & Safe to Spend
   const projCard = document.getElementById('kpi-projected-card');
@@ -216,23 +216,23 @@ function renderDashboard() {
   projEl.className = `kpi-value ${projBad ? 'text-danger' : 'text-income'}`;
 
   const safeSpendEl = document.getElementById('kpi-safe-spend');
-  safeSpendEl.textContent = `Safe to spend: ${formatEur(kpis.safe_to_spend_cents)}`;
+  safeSpendEl.textContent = `Vrij te besteden: ${formatEur(kpis.safe_to_spend_cents)}`;
   safeSpendEl.className = `kpi-meta ${kpis.safe_to_spend_cents < 0 ? 'text-danger' : ''}`;
 
   // KPI 4: Total Owed to Me
   document.getElementById('kpi-total-owed').textContent = formatEur(kpis.total_owed_cents);
   document.getElementById('kpi-owed-people').textContent =
-    `${kpis.owed_people_count} ${kpis.owed_people_count === 1 ? 'person' : 'people'} · ${kpis.active_iou_count} open`;
+    `${kpis.owed_people_count} ${kpis.owed_people_count === 1 ? 'persoon' : 'personen'} · ${kpis.active_iou_count} open`;
 
   // Alert Banner
   const alertEl = document.getElementById('forecast-alert');
   const alertText = document.getElementById('forecast-alert-text');
   if (alerts.first_negative_date) {
     alertEl.hidden = false;
-    alertText.textContent = `Projected balance drops below €0.00 on ${formatFullDate(alerts.first_negative_date)} (lowest: ${formatEur(alerts.lowest_balance_cents)} on ${formatShortDate(alerts.lowest_balance_date)}).`;
+    alertText.textContent = `Verwacht saldo daalt onder € 0,00 op ${formatFullDate(alerts.first_negative_date)} (laagste punt: ${formatEur(alerts.lowest_balance_cents)} op ${formatShortDate(alerts.lowest_balance_date)}).`;
   } else if (alerts.first_below_threshold_date) {
     alertEl.hidden = false;
-    alertText.textContent = `Projected balance drops below your ${formatEur(kpis.safety_threshold_cents)} safety threshold on ${formatFullDate(alerts.first_below_threshold_date)} (lowest: ${formatEur(alerts.lowest_balance_cents)}).`;
+    alertText.textContent = `Verwacht saldo daalt onder je veiligheidsbuffer van ${formatEur(kpis.safety_threshold_cents)} op ${formatFullDate(alerts.first_below_threshold_date)} (laagste punt: ${formatEur(alerts.lowest_balance_cents)}).`;
   } else {
     alertEl.hidden = true;
   }
@@ -248,7 +248,7 @@ function renderDashboard() {
   const monthSelect = document.getElementById('filter-month');
   const months = Array.from(new Set(timeline.map((ev) => ev.month))).sort();
   const prevMonth = state.monthFilter;
-  monthSelect.innerHTML = '<option value="all">All Months</option>' +
+  monthSelect.innerHTML = '<option value="all">Alle maanden</option>' +
     months.map((m) => `<option value="${escapeHtml(m)}">${escapeHtml(formatMonthOption(m))}</option>`).join('');
   if (prevMonth !== 'all' && months.includes(prevMonth)) {
     monthSelect.value = prevMonth;
@@ -259,7 +259,7 @@ function renderDashboard() {
 
   // Chart
   document.getElementById('chart-subtitle').textContent =
-    `Next ${state.horizon} days (${formatShortDate(data.today)} – ${formatShortDate(data.horizon_end)})`;
+    `Komende ${state.horizon} dagen (${formatShortDate(data.today)} – ${formatShortDate(data.horizon_end)})`;
   renderCashflowChart(
     document.getElementById('cashflow-chart'),
     dailySeries,
@@ -301,27 +301,27 @@ function renderDashboard() {
     ].filter(Boolean).join(' ');
 
     const typeBadge = ev.kind === 'income'
-      ? '<span class="badge badge-income">Income</span>'
+      ? '<span class="badge badge-income">Inkomen</span>'
       : ev.kind === 'iou'
-        ? '<span class="badge badge-iou">IOU Payback</span>'
-        : '<span class="badge badge-expense">Expense</span>';
+        ? '<span class="badge badge-iou">Tegoed terug</span>'
+        : '<span class="badge badge-expense">Uitgave</span>';
 
     const freqText = ev.kind === 'iou'
-      ? (ev.iou_timing === 'overdue' ? 'Overdue' : ev.iou_timing === 'undated' ? 'No date set' : 'Expected')
+      ? (ev.iou_timing === 'overdue' ? 'Achterstallig' : ev.iou_timing === 'undated' ? 'Geen datum' : 'Verwacht')
       : frequencyLabel(ev.frequency);
 
     const installmentBadge = ev.installment
-      ? `<span class="badge badge-progress">${ev.installment.index}/${ev.installment.total} · ${ev.installment.paid_count}/${ev.installment.total} paid</span>`
+      ? `<span class="badge badge-progress">${ev.installment.index}/${ev.installment.total} · ${ev.installment.paid_count}/${ev.installment.total} betaald</span>`
       : '';
 
     const statusBadge = ev.status === 'settled'
-      ? '<span class="badge badge-settled">Paid / Settled</span>'
+      ? '<span class="badge badge-settled">Betaald / Verrekend</span>'
       : ev.status === 'paused'
-        ? '<span class="badge badge-settled">Paused</span>'
+        ? '<span class="badge badge-settled">Gepauzeerd</span>'
         : '';
 
     const overrideBadge = ev.has_override
-      ? '<span class="badge badge-progress">Edited</span>'
+      ? '<span class="badge badge-progress">Aangepast</span>'
       : '';
 
     const amountClass = ev.kind === 'expense' ? 'text-expense' : 'text-income';
@@ -332,18 +332,18 @@ function renderDashboard() {
         : '';
 
     const alertChip = ev.is_negative
-      ? ' <span class="badge badge-danger">Below €0</span>'
+      ? ' <span class="badge badge-danger">Onder € 0</span>'
       : ev.is_below_threshold && ev.status === 'pending'
-        ? ' <span class="badge badge-danger">Low</span>'
+        ? ' <span class="badge badge-danger">Laag</span>'
         : '';
 
     let actionButtons = '';
     if (ev.kind === 'iou') {
       actionButtons = `
-        <button type="button" class="btn btn-success btn-xs" data-action="iou-pay" data-iou-id="${ev.iou_id}">Record Pay</button>
+        <button type="button" class="btn btn-success btn-xs" data-action="iou-pay" data-iou-id="${ev.iou_id}">Betaling</button>
       `;
     } else {
-      const toggleLabel = ev.status === 'settled' ? 'Undo Paid' : 'Mark Paid';
+      const toggleLabel = ev.status === 'settled' ? 'Ongedaan maken' : 'Markeer betaald';
       const toggleClass = ev.status === 'settled' ? 'btn-ghost' : 'btn-success';
       const nextStatus = ev.status === 'settled' ? 'pending' : 'settled';
       actionButtons = `
@@ -355,14 +355,14 @@ function renderDashboard() {
         <button type="button" class="btn btn-secondary btn-xs"
           data-action="edit-occ"
           data-item-id="${ev.item_id}"
-          data-occ-index="${ev.occurrence_index}">Edit</button>
+          data-occ-index="${ev.occurrence_index}">Bewerken</button>
       `;
     }
 
     return `
       <tr class="${rowClasses}">
-        <td data-label="Date">${escapeHtml(formatShortDate(ev.date))}</td>
-        <td data-label="Item">
+        <td data-label="Datum">${escapeHtml(formatShortDate(ev.date))}</td>
+        <td data-label="Post">
           <div class="item-cell-title">${escapeHtml(ev.name)}</div>
           <div class="item-cell-meta">
             <span>${escapeHtml(ev.category)}</span>
@@ -372,11 +372,11 @@ function renderDashboard() {
           </div>
         </td>
         <td data-label="Type">${typeBadge} <span class="text-muted">${escapeHtml(freqText)}</span></td>
-        <td data-label="Amount" class="num-col ${amountClass}">${escapeHtml(formatSignedEur(ev.signed_cents))}</td>
-        <td data-label="Projected Balance" class="num-col ${balClass}">
+        <td data-label="Bedrag" class="num-col ${amountClass}">${escapeHtml(formatSignedEur(ev.signed_cents))}</td>
+        <td data-label="Verwacht saldo" class="num-col ${balClass}">
           <strong>${escapeHtml(formatEur(ev.projected_balance_cents))}</strong>${alertChip}
         </td>
-        <td data-label="Actions" class="actions-col">
+        <td data-label="Acties" class="actions-col">
           <div class="row-actions">${actionButtons}</div>
         </td>
       </tr>
@@ -412,21 +412,21 @@ function renderItemsView() {
     const amountStr = formatSignedEur(isIncome ? item.amount_cents : -item.amount_cents);
     const amountCls = isIncome ? 'text-income' : 'text-expense';
 
-    let durationText = 'Ongoing';
+    let durationText = 'Doorlopend';
     if (item.frequency === 'once') {
-      durationText = 'Single payment';
+      durationText = 'Eenmalige betaling';
     } else if (item.end_mode === 'until_date' && item.end_date) {
-      durationText = `Until ${formatFullDate(item.end_date)}`;
+      durationText = `Tot ${formatFullDate(item.end_date)}`;
     } else if (item.end_mode === 'occurrences' && item.max_occurrences) {
-      durationText = `${item.paid_count}/${item.max_occurrences} paid`;
+      durationText = `${item.paid_count}/${item.max_occurrences} betaald`;
     }
 
     const progressHtml = item.end_mode === 'occurrences' && item.max_occurrences
       ? `
         <div class="progress-wrap">
           <div class="progress-labels">
-            <span>Installment Progress</span>
-            <strong>${item.paid_count}/${item.max_occurrences} paid</strong>
+            <span>Termijnvoortgang</span>
+            <strong>${item.paid_count}/${item.max_occurrences} betaald</strong>
           </div>
           <progress max="${item.max_occurrences}" value="${Math.min(item.paid_count, item.max_occurrences)}"></progress>
         </div>
@@ -438,31 +438,31 @@ function renderItemsView() {
         <div class="entity-card-top">
           <div>
             <h3 class="entity-title">${escapeHtml(item.name)}</h3>
-            <span class="badge ${isIncome ? 'badge-income' : 'badge-expense'}">${isIncome ? 'Income' : 'Expense'}</span>
-            ${item.is_paused ? '<span class="badge badge-settled">Paused</span>' : ''}
+            <span class="badge ${isIncome ? 'badge-income' : 'badge-expense'}">${isIncome ? 'Inkomen' : 'Uitgave'}</span>
+            ${item.is_paused ? '<span class="badge badge-settled">Gepauzeerd</span>' : ''}
           </div>
           <div class="entity-amount ${amountCls}">${escapeHtml(amountStr)}</div>
         </div>
 
         <div class="entity-meta">
-          <span>Category: ${escapeHtml(item.category)}</span>
+          <span>Categorie: ${escapeHtml(item.category)}</span>
           <span>· ${escapeHtml(frequencyLabel(item.frequency))}</span>
           <span>· ${escapeHtml(durationText)}</span>
         </div>
 
         <div class="entity-meta">
           <span>Start: ${escapeHtml(formatFullDate(item.start_date))}</span>
-          <span>· Next due: ${escapeHtml(item.next_due_date ? formatFullDate(item.next_due_date) : 'None')}</span>
+          <span>· Volgende: ${escapeHtml(item.next_due_date ? formatFullDate(item.next_due_date) : 'Geen')}</span>
         </div>
 
         ${progressHtml}
 
         <div class="entity-actions">
-          <button type="button" class="btn btn-secondary btn-xs" data-action="edit-item" data-id="${item.id}">Edit Series</button>
+          <button type="button" class="btn btn-secondary btn-xs" data-action="edit-item" data-id="${item.id}">Reeks bewerken</button>
           <button type="button" class="btn btn-ghost btn-xs" data-action="pause-item" data-id="${item.id}">
-            ${item.is_paused ? 'Resume' : 'Pause'}
+            ${item.is_paused ? 'Hervatten' : 'Pauzeren'}
           </button>
-          <button type="button" class="btn btn-danger btn-xs" data-action="delete-item" data-id="${item.id}">Delete</button>
+          <button type="button" class="btn btn-danger btn-xs" data-action="delete-item" data-id="${item.id}">Verwijderen</button>
         </div>
       </article>
     `;
@@ -499,40 +499,40 @@ function renderIousView() {
   container.innerHTML = filteredGroups.map((group) => {
     const rowsHtml = group.items.map((iou) => {
       const statusBadge = iou.status === 'paid'
-        ? '<span class="badge badge-income">Paid</span>'
+        ? '<span class="badge badge-income">Betaald</span>'
         : iou.status === 'partial'
-          ? '<span class="badge badge-iou">Partially Paid</span>'
-          : '<span class="badge badge-expense">Unpaid</span>';
+          ? '<span class="badge badge-iou">Deels betaald</span>'
+          : '<span class="badge badge-expense">Openstaand</span>';
 
       const paybackMeta = iou.expected_payback_date
-        ? `Expected payback: ${formatFullDate(iou.expected_payback_date)}`
-        : 'No payback date set';
+        ? `Verwachte terugbetaling: ${formatFullDate(iou.expected_payback_date)}`
+        : 'Geen terugbetaaldatum ingesteld';
 
       return `
         <div class="iou-row">
           <div class="iou-row-main">
             <div>
-              <strong>${escapeHtml(iou.description || 'Loan / IOU')}</strong>
+              <strong>${escapeHtml(iou.description || 'Lening / Tegoed')}</strong>
               ${statusBadge}
             </div>
             <div class="text-muted" style="font-size: 0.8rem;">
-              Lent ${escapeHtml(formatFullDate(iou.date_lent))} · ${escapeHtml(paybackMeta)}
+              Uitgeleend op ${escapeHtml(formatFullDate(iou.date_lent))} · ${escapeHtml(paybackMeta)}
             </div>
           </div>
 
           <div class="iou-row-amounts">
-            <div><strong>${escapeHtml(formatEur(iou.remaining_cents))}</strong> <span class="text-muted">left</span></div>
+            <div><strong>${escapeHtml(formatEur(iou.remaining_cents))}</strong> <span class="text-muted">open</span></div>
             <div class="text-muted" style="font-size: 0.78rem;">
-              ${escapeHtml(formatEur(iou.paid_cents))} of ${escapeHtml(formatEur(iou.amount_cents))} paid
+              ${escapeHtml(formatEur(iou.paid_cents))} van ${escapeHtml(formatEur(iou.amount_cents))} terugbetaald
             </div>
           </div>
 
           <div class="row-actions">
             ${iou.status !== 'paid' ? `
-              <button type="button" class="btn btn-success btn-xs" data-action="iou-pay" data-iou-id="${iou.id}">Record Payment</button>
+              <button type="button" class="btn btn-success btn-xs" data-action="iou-pay" data-iou-id="${iou.id}">Betaling vastleggen</button>
             ` : ''}
-            <button type="button" class="btn btn-secondary btn-xs" data-action="edit-iou" data-iou-id="${iou.id}">Edit</button>
-            <button type="button" class="btn btn-danger btn-xs" data-action="delete-iou" data-iou-id="${iou.id}">Delete</button>
+            <button type="button" class="btn btn-secondary btn-xs" data-action="edit-iou" data-iou-id="${iou.id}">Bewerken</button>
+            <button type="button" class="btn btn-danger btn-xs" data-action="delete-iou" data-iou-id="${iou.id}">Verwijderen</button>
           </div>
         </div>
       `;
@@ -544,11 +544,11 @@ function renderIousView() {
           <div>
             <span class="iou-group-person">${escapeHtml(group.person_name)}</span>
             <span class="text-muted" style="font-size: 0.82rem; margin-left: 8px;">
-              ${group.items.length} ${group.items.length === 1 ? 'entry' : 'entries'}
+              ${group.items.length} ${group.items.length === 1 ? 'post' : 'posten'}
             </span>
           </div>
           <div class="iou-group-total">
-            Owed: ${escapeHtml(formatEur(group.total_remaining_cents))}
+            Nog tegoed: ${escapeHtml(formatEur(group.total_remaining_cents))}
           </div>
         </div>
         <div class="iou-list">${rowsHtml}</div>
@@ -590,7 +590,7 @@ function openItemDialog(item = null) {
   const form = document.getElementById('item-form');
   form.reset();
 
-  document.getElementById('dialog-item-title').textContent = item ? 'Edit Recurring / One-time Item' : 'Add Payment or Income';
+  document.getElementById('dialog-item-title').textContent = item ? 'Terugkerende / eenmalige post bewerken' : 'Betaling of inkomen toevoegen';
   document.getElementById('item-id').value = item ? String(item.id) : '';
   document.getElementById('item-type').value = item ? item.type : 'expense';
   document.getElementById('item-amount').value = item ? centsToInput(item.amount_cents) : '';
@@ -620,12 +620,12 @@ function openOccurrenceDialog(itemId, occIndex) {
   document.getElementById('occ-item-id').value = String(itemId);
   document.getElementById('occ-index').value = String(occIndex);
   document.getElementById('occ-context').textContent =
-    `Scheduled: ${formatFullDate(ev.scheduled_date)} (${frequencyLabel(ev.frequency)} series)`;
+    `Gepland: ${formatFullDate(ev.scheduled_date)} (${frequencyLabel(ev.frequency)} reeks)`;
   document.getElementById('occ-name').value = ev.name;
   document.getElementById('occ-date').value = ev.date;
   document.getElementById('occ-amount').value = centsToInput(ev.amount_cents);
   document.getElementById('btn-occ-pause').textContent =
-    ev.status === 'paused' ? 'Resume This Occurrence' : 'Pause This Occurrence';
+    ev.status === 'paused' ? 'Deze termijn hervatten' : 'Deze termijn pauzeren';
   document.getElementById('btn-occ-pause').dataset.targetStatus =
     ev.status === 'paused' ? 'pending' : 'paused';
 
@@ -635,7 +635,7 @@ function openOccurrenceDialog(itemId, occIndex) {
 function openIouDialog(iou = null) {
   const form = document.getElementById('iou-form');
   form.reset();
-  document.getElementById('dialog-iou-title').textContent = iou ? 'Edit IOU' : 'Add Money Owed to Me';
+  document.getElementById('dialog-iou-title').textContent = iou ? 'Tegoed bewerken' : 'Tegoed toevoegen';
   document.getElementById('iou-id').value = iou ? String(iou.id) : '';
   document.getElementById('iou-person').value = iou ? iou.person_name : '';
   document.getElementById('iou-amount').value = iou ? centsToInput(iou.amount_cents) : '';
@@ -654,7 +654,7 @@ function openIouPaymentDialog(iouId) {
   form.reset();
   document.getElementById('iou-pay-id').value = String(iou.id);
   document.getElementById('iou-pay-summary').textContent =
-    `${iou.person_name} owes ${formatEur(remaining)} remaining (of ${formatEur(iou.amount_cents)}).`;
+    `${iou.person_name} is nog ${formatEur(remaining)} verschuldigd (van ${formatEur(iou.amount_cents)}).`;
   document.getElementById('iou-pay-amount').value = centsToInput(remaining);
   openDialog('dialog-iou-payment');
 }
@@ -716,8 +716,8 @@ function bindEvents() {
       });
       await refreshAll();
       showToast(e.target.checked
-        ? 'Unpaid IOUs included in cashflow forecast'
-        : 'IOUs excluded from cashflow forecast');
+        ? 'Openstaande tegoeden worden meegenomen in de prognose'
+        : 'Tegoeden uitgesloten van de prognose');
     } catch (err) {
       showToast(err.message, true);
     }
@@ -795,7 +795,7 @@ function bindEvents() {
       });
       closeDialog('dialog-balance');
       await refreshAll();
-      showToast(`Live balance updated to ${formatEur(cents)}`);
+      showToast(`Live saldo bijgewerkt naar ${formatEur(cents)}`);
     } catch (err) {
       showToast(err.message, true);
     }
@@ -815,7 +815,7 @@ function bindEvents() {
       type: document.getElementById('item-type').value,
       name: document.getElementById('item-name').value.trim(),
       amount_cents: amountCents,
-      category: document.getElementById('item-category').value.trim() || 'General',
+      category: document.getElementById('item-category').value.trim() || 'Algemeen',
       start_date: document.getElementById('item-start-date').value,
       frequency: freq,
       end_mode: endMode,
@@ -829,10 +829,10 @@ function bindEvents() {
     try {
       if (id) {
         await api(`/api/items/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
-        showToast('Series updated');
+        showToast('Reeks bijgewerkt');
       } else {
         await api('/api/items', { method: 'POST', body: JSON.stringify(payload) });
-        showToast('Item added to forecast');
+        showToast('Post toegevoegd aan prognose');
       }
       closeDialog('dialog-item');
       await refreshAll();
@@ -859,7 +859,7 @@ function bindEvents() {
       });
       closeDialog('dialog-occurrence');
       await refreshAll();
-      showToast('Occurrence updated');
+      showToast('Termijn bijgewerkt');
     } catch (err) {
       showToast(err.message, true);
     }
@@ -876,7 +876,7 @@ function bindEvents() {
       });
       closeDialog('dialog-occurrence');
       await refreshAll();
-      showToast(targetStatus === 'paused' ? 'Occurrence paused' : 'Occurrence resumed');
+      showToast(targetStatus === 'paused' ? 'Termijn gepauzeerd' : 'Termijn hervat');
     } catch (err) {
       showToast(err.message, true);
     }
@@ -887,9 +887,9 @@ function bindEvents() {
     const occIndex = Number(document.getElementById('occ-index').value);
     closeDialog('dialog-occurrence');
     const ok = await confirmAction(
-      'Delete Occurrence',
-      'Remove only this single occurrence from the timeline? Other occurrences in the series stay intact.',
-      'Delete Occurrence'
+      'Termijn verwijderen',
+      'Alleen deze enkele termijn uit de tijdlijn verwijderen? Andere termijnen in de reeks blijven intact.',
+      'Termijn verwijderen'
     );
     if (!ok) return;
     try {
@@ -898,7 +898,7 @@ function bindEvents() {
         body: JSON.stringify({ status: 'deleted' })
       });
       await refreshAll();
-      showToast('Single occurrence deleted');
+      showToast('Enkele termijn verwijderd');
     } catch (err) {
       showToast(err.message, true);
     }
@@ -931,10 +931,10 @@ function bindEvents() {
     try {
       if (id) {
         await api(`/api/ious/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
-        showToast('IOU updated');
+        showToast('Tegoed bijgewerkt');
       } else {
         await api('/api/ious', { method: 'POST', body: JSON.stringify(payload) });
-        showToast('IOU added');
+        showToast('Tegoed toegevoegd');
       }
       closeDialog('dialog-iou');
       await refreshAll();
@@ -956,7 +956,7 @@ function bindEvents() {
       });
       closeDialog('dialog-iou-payment');
       await refreshAll();
-      showToast('Repayment recorded');
+      showToast('Terugbetaling vastgelegd');
     } catch (err) {
       showToast(err.message, true);
     }
@@ -971,7 +971,7 @@ function bindEvents() {
       });
       closeDialog('dialog-iou-payment');
       await refreshAll();
-      showToast('IOU marked fully paid');
+      showToast('Tegoed gemarkeerd als volledig betaald');
     } catch (err) {
       showToast(err.message, true);
     }
@@ -993,7 +993,7 @@ function bindEvents() {
           body: JSON.stringify({ status: nextStatus })
         });
         await refreshAll();
-        showToast(nextStatus === 'settled' ? 'Marked Paid / Settled' : 'Reverted to pending');
+        showToast(nextStatus === 'settled' ? 'Gemarkeerd als betaald' : 'Teruggezet naar openstaand');
       } catch (err) {
         showToast(err.message, true);
       }
@@ -1011,22 +1011,22 @@ function bindEvents() {
           body: JSON.stringify({ is_paused: !item.is_paused })
         });
         await refreshAll();
-        showToast(item.is_paused ? 'Series resumed' : 'Series paused');
+        showToast(item.is_paused ? 'Reeks hervat' : 'Reeks gepauzeerd');
       } catch (err) {
         showToast(err.message, true);
       }
     } else if (action === 'delete-item') {
       const id = Number(btn.dataset.id);
       const ok = await confirmAction(
-        'Delete Series',
-        'Delete this entire recurring or one-time item and all its occurrences?',
-        'Delete Series'
+        'Reeks verwijderen',
+        'Deze volledige terugkerende of eenmalige post en alle bijbehorende termijnen verwijderen?',
+        'Reeks verwijderen'
       );
       if (!ok) return;
       try {
         await api(`/api/items/${id}`, { method: 'DELETE' });
         await refreshAll();
-        showToast('Series deleted');
+        showToast('Reeks verwijderd');
       } catch (err) {
         showToast(err.message, true);
       }
@@ -1037,12 +1037,12 @@ function bindEvents() {
       if (iou) openIouDialog(iou);
     } else if (action === 'delete-iou') {
       const id = Number(btn.dataset.iouId);
-      const ok = await confirmAction('Delete IOU', 'Delete this IOU record permanently?', 'Delete IOU');
+      const ok = await confirmAction('Tegoed verwijderen', 'Dit tegoed definitief verwijderen?', 'Tegoed verwijderen');
       if (!ok) return;
       try {
         await api(`/api/ious/${id}`, { method: 'DELETE' });
         await refreshAll();
-        showToast('IOU deleted');
+        showToast('Tegoed verwijderd');
       } catch (err) {
         showToast(err.message, true);
       }
@@ -1065,7 +1065,7 @@ function bindEvents() {
       });
       state.horizon = defaultHorizon;
       await refreshAll();
-      showToast('Preferences saved');
+      showToast('Voorkeuren opgeslagen');
     } catch (err) {
       showToast(err.message, true);
     }
@@ -1085,9 +1085,9 @@ function bindEvents() {
       const text = await file.text();
       const json = JSON.parse(text);
       const ok = await confirmAction(
-        'Restore Backup',
-        'Importing this JSON backup will replace your current balance, bills, and IOUs. Continue?',
-        'Import Backup'
+        'Back-up terugzetten',
+        'Het importeren van deze JSON-back-up vervangt je huidige saldo, rekeningen en tegoeden. Doorgaan?',
+        'Back-up importeren'
       );
       if (!ok) return;
       await api('/api/backup/import', {
@@ -1095,18 +1095,18 @@ function bindEvents() {
         body: JSON.stringify(json)
       });
       await refreshAll();
-      showToast('Backup imported successfully');
+      showToast('Back-up succesvol geïmporteerd');
     } catch (err) {
-      showToast(`Import failed: ${err.message}`, true);
+      showToast(`Importeren mislukt: ${err.message}`, true);
     }
   });
 
   // Load Demo Data
   document.getElementById('btn-load-demo').addEventListener('click', async () => {
     const ok = await confirmAction(
-      'Load Demo Data',
-      'Replace current entries with realistic EUR sample bills, installments, and IOUs?',
-      'Load Demo Data'
+      'Demogegevens laden',
+      'Huidige gegevens vervangen door realistische Nederlandse voorbeeldrekeningen, termijnen en tegoeden?',
+      'Demogegevens laden'
     );
     if (!ok) return;
     try {
@@ -1115,7 +1115,7 @@ function bindEvents() {
         body: JSON.stringify({ mode: 'demo', today: todayPlainDate() })
       });
       await refreshAll();
-      showToast('Demo data loaded');
+      showToast('Demogegevens geladen');
     } catch (err) {
       showToast(err.message, true);
     }
@@ -1124,9 +1124,9 @@ function bindEvents() {
   // Clear All Data
   document.getElementById('btn-clear-data').addEventListener('click', async () => {
     const ok = await confirmAction(
-      'Clear All Data',
-      'Delete all bills, income, IOUs, and reset your balance to €0.00? This cannot be undone unless you exported a backup.',
-      'Clear Everything'
+      'Alle gegevens wissen',
+      'Alle rekeningen, inkomsten en tegoeden verwijderen en het saldo terugzetten naar € 0,00? Dit kan niet ongedaan worden gemaakt zonder back-up.',
+      'Alles wissen'
     );
     if (!ok) return;
     try {
@@ -1135,7 +1135,7 @@ function bindEvents() {
         body: JSON.stringify({ mode: 'clear' })
       });
       await refreshAll();
-      showToast('All data cleared');
+      showToast('Alle gegevens gewist');
     } catch (err) {
       showToast(err.message, true);
     }
@@ -1147,7 +1147,7 @@ function bindEvents() {
     const input = document.getElementById('auth-password');
     const showing = input.type === 'text';
     input.type = showing ? 'password' : 'text';
-    btn.textContent = showing ? 'Show' : 'Hide';
+    btn.textContent = showing ? 'Toon' : 'Verberg';
     btn.setAttribute('aria-pressed', showing ? 'false' : 'true');
   });
 
@@ -1166,7 +1166,7 @@ function bindEvents() {
     const remember = document.getElementById('auth-remember').checked;
 
     if (state.needsSetup && password !== confirm) {
-      errEl.textContent = 'Passwords do not match.';
+      errEl.textContent = 'Wachtwoorden komen niet overeen.';
       errEl.hidden = false;
       document.getElementById('auth-password-confirm').focus();
       return;
@@ -1210,7 +1210,7 @@ function bindEvents() {
     const confirmPassword = document.getElementById('cp-confirm').value;
 
     if (newPassword !== confirmPassword) {
-      showToast('New passwords do not match.', true);
+      showToast('Nieuwe wachtwoorden komen niet overeen.', true);
       document.getElementById('cp-confirm').focus();
       return;
     }
@@ -1224,7 +1224,7 @@ function bindEvents() {
         })
       });
       e.target.reset();
-      showToast('Password updated successfully');
+      showToast('Wachtwoord succesvol bijgewerkt');
     } catch (err) {
       showToast(err.message, true);
     }
@@ -1251,5 +1251,5 @@ async function init() {
 
 init().catch((err) => {
   console.error(err);
-  showToast(`Startup error: ${err.message}`, true);
+  showToast(`Opstartfout: ${err.message}`, true);
 });
