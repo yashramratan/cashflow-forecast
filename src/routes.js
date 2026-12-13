@@ -10,26 +10,53 @@ import {
 } from './dates.js';
 import {
   clearAllData,
+  countUsers,
   createIou,
   createItem,
+  createSession,
+  createUser,
   deleteIou,
   deleteItem,
+  deleteSession,
+  deleteUserSessions,
   exportAllData,
   getIouById,
   getItemById,
+  getSessionWithUser,
   getSettings,
+  getUserById,
+  getUserByUsername,
   importAllData,
   listIous,
   listItems,
   listOccurrences,
+  pruneExpiredSessions,
   recordIouPayment,
   setItemPaused,
   updateBalance,
   updateIou,
   updateItem,
   updateSettings,
+  updateUserPassword,
   upsertOccurrence
 } from './db.js';
+import {
+  buildClearSessionCookie,
+  buildSessionCookie,
+  checkLoginRateLimit,
+  clearLoginFailures,
+  generateSessionToken,
+  getClientIp,
+  hashPassword,
+  hashToken,
+  isSecureRequest,
+  parseCookies,
+  recordLoginFailure,
+  SESSION_COOKIE_NAME,
+  SESSION_TTL_MS,
+  SHORT_SESSION_TTL_MS,
+  verifyPassword
+} from './auth.js';
 import {
   buildForecast,
   enrichItemsWithProgress,
@@ -70,11 +97,12 @@ class HttpError extends Error {
   }
 }
 
-function sendJson(res, status, data) {
+function sendJson(res, status, data, extraHeaders = {}) {
   const body = JSON.stringify(data);
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
-    'Cache-Control': 'no-store'
+    'Cache-Control': 'no-store',
+    ...extraHeaders
   });
   res.end(body);
 }
@@ -292,6 +320,50 @@ function resolveTodayParam(rawToday) {
   return rawToday;
 }
 
+function resolveAuthSession(db, req) {
+  const cookies = parseCookies(req.headers.cookie);
+  const token = cookies[SESSION_COOKIE_NAME];
+  if (!token) return null;
+
+  const tokenHash = hashToken(token);
+  const session = getSessionWithUser(db, tokenHash);
+  if (!session) return null;
+
+  if (session.expires_at <= new Date().toISOString()) {
+    deleteSession(db, tokenHash);
+    return null;
+  }
+  return session;
+}
+
+function validateUsername(raw) {
+  const username = typeof raw === 'string' ? raw.trim() : '';
+  if (username.length < 2 || username.length > 48) {
+    throw new HttpError(400, 'Username must be between 2 and 48 characters');
+  }
+  return username;
+}
+
+function validatePassword(raw, label = 'Password') {
+  if (typeof raw !== 'string' || raw.length < 8 || raw.length > 128) {
+    throw new HttpError(400, `${label} must be between 8 and 128 characters`);
+  }
+  return raw;
+}
+
+function issueSessionForUser(db, req, user, remember = true) {
+  pruneExpiredSessions(db);
+  const token = generateSessionToken();
+  const tokenHash = hashToken(token);
+  const ttl = remember ? SESSION_TTL_MS : SHORT_SESSION_TTL_MS;
+  const expiresAt = new Date(Date.now() + ttl).toISOString();
+  createSession(db, tokenHash, user.id, expiresAt);
+  return buildSessionCookie(token, {
+    remember,
+    secure: isSecureRequest(req)
+  });
+}
+
 /**
  * Creates the HTTP server wired to the supplied SQLite database instance.
  */
@@ -302,10 +374,119 @@ export function createAppServer(db) {
       const pathname = decodeURIComponent(url.pathname);
       const method = req.method || 'GET';
 
-      // Health check
+      // Health check (always public for Docker HEALTHCHECK)
       if (method === 'GET' && pathname === '/api/health') {
         db.prepare('SELECT 1 AS ok').get();
         return sendJson(res, 200, { ok: true });
+      }
+
+      // Auth endpoints
+      if (method === 'GET' && pathname === '/api/auth/status') {
+        const session = resolveAuthSession(db, req);
+        return sendJson(res, 200, {
+          authenticated: Boolean(session),
+          needs_setup: countUsers(db) === 0,
+          username: session ? session.username : null
+        });
+      }
+
+      if (method === 'POST' && pathname === '/api/auth/setup') {
+        if (countUsers(db) > 0) {
+          throw new HttpError(403, 'Owner account is already configured');
+        }
+        const body = await readJsonBody(req);
+        const username = validateUsername(body.username);
+        const password = validatePassword(body.password, 'Password');
+        const remember = body.remember !== false;
+
+        const user = createUser(db, username, hashPassword(password));
+        const cookie = issueSessionForUser(db, req, user, remember);
+        return sendJson(
+          res,
+          201,
+          { authenticated: true, username: user.username },
+          { 'Set-Cookie': cookie }
+        );
+      }
+
+      if (method === 'POST' && pathname === '/api/auth/login') {
+        const ip = getClientIp(req);
+        if (!checkLoginRateLimit(ip)) {
+          throw new HttpError(429, 'Too many failed login attempts. Please try again in 15 minutes.');
+        }
+
+        const body = await readJsonBody(req);
+        const username = typeof body.username === 'string' ? body.username.trim() : '';
+        const password = typeof body.password === 'string' ? body.password : '';
+        const remember = body.remember !== false;
+
+        const user = username ? getUserByUsername(db, username) : null;
+        if (!user || !verifyPassword(password, user.password_hash)) {
+          recordLoginFailure(ip);
+          throw new HttpError(401, 'Invalid username or password');
+        }
+
+        clearLoginFailures(ip);
+        const cookie = issueSessionForUser(db, req, user, remember);
+        return sendJson(
+          res,
+          200,
+          { authenticated: true, username: user.username },
+          { 'Set-Cookie': cookie }
+        );
+      }
+
+      if (method === 'POST' && pathname === '/api/auth/logout') {
+        const cookies = parseCookies(req.headers.cookie);
+        const token = cookies[SESSION_COOKIE_NAME];
+        if (token) {
+          deleteSession(db, hashToken(token));
+        }
+        return sendJson(
+          res,
+          200,
+          { authenticated: false },
+          { 'Set-Cookie': buildClearSessionCookie({ secure: isSecureRequest(req) }) }
+        );
+      }
+
+      if (method === 'POST' && pathname === '/api/auth/change-password') {
+        const session = resolveAuthSession(db, req);
+        if (!session) {
+          return sendJson(res, 401, {
+            error: 'Authentication required',
+            needs_setup: countUsers(db) === 0
+          });
+        }
+        const body = await readJsonBody(req);
+        const currentPassword = typeof body.current_password === 'string' ? body.current_password : '';
+        const newPassword = validatePassword(body.new_password, 'New password');
+
+        const user = getUserById(db, session.user_id);
+        if (!user || !verifyPassword(currentPassword, user.password_hash)) {
+          throw new HttpError(401, 'Current password is incorrect');
+        }
+
+        updateUserPassword(db, user.id, hashPassword(newPassword));
+        deleteUserSessions(db, user.id);
+        const cookie = issueSessionForUser(db, req, user, true);
+        return sendJson(
+          res,
+          200,
+          { updated: true },
+          { 'Set-Cookie': cookie }
+        );
+      }
+
+      // Require authenticated session for all remaining /api/* routes
+      if (pathname.startsWith('/api/')) {
+        const session = resolveAuthSession(db, req);
+        if (!session) {
+          return sendJson(res, 401, {
+            error: 'Authentication required',
+            needs_setup: countUsers(db) === 0
+          });
+        }
       }
 
       // Dashboard forecast

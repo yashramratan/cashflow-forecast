@@ -10,6 +10,7 @@ A clean, dark-mode personal finance and cashflow forecasting web app built on No
 - **Recurring & One-Time Items**: Supports `once`, `weekly`, `biweekly`, `monthly`, `quarterly`, and `yearly` items with end conditions (`Ongoing`, `Until end date`, or `For X occurrences` with `X/Y paid` progress). Edit, pause, or delete a single occurrence or an entire series.
 - **People Who Owe Me Money (IOUs)**: Track Unpaid, Partially Paid, and Paid receivables grouped automatically by person, with an explicit dashboard toggle (*"Include money owed to me in projected balance"*, default OFF).
 - **SQLite Persistence & JSON Backups**: Stored in `/data/cashflow.db` with full JSON Export / Import and demo/clear reset options on the Settings page.
+- **Built-in Login Screen**: Protects all financial endpoints with `scrypt`-hashed credentials and `HttpOnly` SQLite-backed sessions. On first visit, create your owner account right in the browser (or optionally set `AUTH_USERNAME` and `AUTH_PASSWORD` in environment variables).
 
 ## Local Development
 

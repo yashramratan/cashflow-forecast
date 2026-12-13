@@ -1,5 +1,6 @@
 import { openDatabase } from './db.js';
 import { ensureSeeded } from './seed.js';
+import { bootstrapEnvUser } from './auth.js';
 import { createAppServer } from './routes.js';
 
 const PORT = Number(process.env.PORT || 3000);
@@ -7,6 +8,7 @@ const DB_PATH = process.env.DB_PATH || './data/cashflow.db';
 
 const db = openDatabase(DB_PATH);
 ensureSeeded(db);
+bootstrapEnvUser(db);
 
 const server = createAppServer(db);
 

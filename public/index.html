@@ -8,7 +8,94 @@
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <div class="app-shell">
+  <main id="auth-screen" class="auth-screen" hidden aria-labelledby="auth-title">
+    <section class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-mark" aria-hidden="true">€</div>
+        <div>
+          <h1 id="auth-title" class="auth-title">Sign in to EuroFlow</h1>
+          <p id="auth-subtitle" class="auth-subtitle">Personal finance &amp; EUR cashflow forecasting</p>
+        </div>
+      </div>
+
+      <div id="auth-error" class="auth-error" role="alert" hidden></div>
+
+      <form id="auth-form" class="stack-form" novalidate>
+        <div class="field">
+          <label for="auth-username">Username</label>
+          <span id="auth-username-hint" class="hint">2–48 characters</span>
+          <input
+            type="text"
+            id="auth-username"
+            name="username"
+            autocomplete="username"
+            required
+            minlength="2"
+            maxlength="48"
+            autofocus
+            aria-describedby="auth-username-hint"
+            data-error="auth-username-error"
+          >
+          <div id="auth-username-error" class="error-msg">
+            <span role="img" aria-label="Error">!</span> Enter a username (at least 2 characters).
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="auth-password">Password</label>
+          <span id="auth-password-hint" class="hint">Minimum 8 characters</span>
+          <div class="password-wrap">
+            <input
+              type="password"
+              id="auth-password"
+              name="password"
+              autocomplete="current-password"
+              required
+              minlength="8"
+              maxlength="128"
+              aria-describedby="auth-password-hint"
+              data-error="auth-password-error"
+            >
+            <button
+              type="button"
+              id="btn-toggle-password"
+              class="btn-password-toggle"
+              aria-pressed="false"
+              aria-label="Show password"
+            >Show</button>
+          </div>
+          <div id="auth-password-error" class="error-msg">
+            <span role="img" aria-label="Error">!</span> Password must be at least 8 characters.
+          </div>
+        </div>
+
+        <div class="field" id="auth-confirm-field" hidden>
+          <label for="auth-password-confirm">Confirm Password</label>
+          <input
+            type="password"
+            id="auth-password-confirm"
+            name="password_confirm"
+            autocomplete="new-password"
+            minlength="8"
+            maxlength="128"
+            data-error="auth-confirm-error"
+          >
+          <div id="auth-confirm-error" class="error-msg">
+            <span role="img" aria-label="Error">!</span> Please re-enter the same password.
+          </div>
+        </div>
+
+        <label class="toggle-control" for="auth-remember">
+          <input type="checkbox" id="auth-remember" checked>
+          <span>Keep me signed in (30 days)</span>
+        </label>
+
+        <button type="submit" id="auth-submit-btn" class="btn btn-primary btn-block">Sign In</button>
+      </form>
+    </section>
+  </main>
+
+  <div id="app-shell" class="app-shell" hidden>
     <header class="top-header">
       <div class="brand-group">
         <div class="brand-mark" aria-hidden="true">€</div>
@@ -28,6 +115,7 @@
       <div class="header-actions">
         <button type="button" id="btn-quick-balance" class="btn btn-secondary btn-sm">Update Balance</button>
         <button type="button" id="btn-add-item-top" class="btn btn-primary btn-sm">+ Add Item</button>
+        <button type="button" id="btn-logout" class="btn btn-ghost btn-sm">Sign Out</button>
       </div>
     </header>
 
@@ -286,6 +374,65 @@
               <button type="button" id="btn-load-demo" class="btn btn-secondary">Load Demo Data</button>
               <button type="button" id="btn-clear-data" class="btn btn-danger">Clear All Data</button>
             </div>
+          </article>
+
+          <article class="panel-card">
+            <h3 class="panel-title">Security &amp; Account</h3>
+            <p id="settings-account-label" class="panel-subtitle">Signed in</p>
+            <form id="change-password-form" class="stack-form" style="margin-top: 12px;" novalidate>
+              <div class="field">
+                <label for="cp-current">Current Password</label>
+                <input
+                  type="password"
+                  id="cp-current"
+                  autocomplete="current-password"
+                  required
+                  data-error="cp-current-error"
+                >
+                <div id="cp-current-error" class="error-msg">
+                  <span role="img" aria-label="Error">!</span> Current password is required.
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="cp-new">New Password</label>
+                <span id="cp-new-hint" class="hint">Minimum 8 characters</span>
+                <input
+                  type="password"
+                  id="cp-new"
+                  autocomplete="new-password"
+                  required
+                  minlength="8"
+                  maxlength="128"
+                  aria-describedby="cp-new-hint"
+                  data-error="cp-new-error"
+                >
+                <div id="cp-new-error" class="error-msg">
+                  <span role="img" aria-label="Error">!</span> New password must be at least 8 characters.
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="cp-confirm">Confirm New Password</label>
+                <input
+                  type="password"
+                  id="cp-confirm"
+                  autocomplete="new-password"
+                  required
+                  minlength="8"
+                  maxlength="128"
+                  data-error="cp-confirm-error"
+                >
+                <div id="cp-confirm-error" class="error-msg">
+                  <span role="img" aria-label="Error">!</span> Confirm your new password.
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <button type="button" id="btn-settings-logout" class="btn btn-ghost">Sign Out</button>
+                <button type="submit" class="btn btn-primary">Update Password</button>
+              </div>
+            </form>
           </article>
         </div>
       </section>

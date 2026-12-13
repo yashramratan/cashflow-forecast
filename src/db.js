@@ -70,6 +70,21 @@ export function openDatabase(dbPath = process.env.DB_PATH || DEFAULT_DB_PATH) {
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS users (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      username TEXT NOT NULL UNIQUE,
+      password_hash TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS sessions (
+      token_hash TEXT PRIMARY KEY,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      created_at TEXT NOT NULL,
+      expires_at TEXT NOT NULL
+    );
   `);
 
   const nowIso = new Date().toISOString();
@@ -511,4 +526,63 @@ export function clearAllData(db) {
     db.exec('ROLLBACK');
     throw err;
   }
+}
+
+export function countUsers(db) {
+  const row = db.prepare('SELECT COUNT(*) AS cnt FROM users').get();
+  return Number(row?.cnt || 0);
+}
+
+export function getUserByUsername(db, username) {
+  return db.prepare('SELECT * FROM users WHERE LOWER(username) = LOWER(?)').get(String(username).trim());
+}
+
+export function getUserById(db, id) {
+  return db.prepare('SELECT * FROM users WHERE id = ?').get(id);
+}
+
+export function createUser(db, username, passwordHash) {
+  const now = new Date().toISOString();
+  const res = db.prepare(`
+    INSERT INTO users (username, password_hash, created_at, updated_at)
+    VALUES (?, ?, ?, ?)
+  `).run(String(username).trim(), passwordHash, now, now);
+  return getUserById(db, Number(res.lastInsertRowid));
+}
+
+export function updateUserPassword(db, userId, passwordHash) {
+  const now = new Date().toISOString();
+  db.prepare(`
+    UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?
+  `).run(passwordHash, now, userId);
+  return getUserById(db, userId);
+}
+
+export function createSession(db, tokenHash, userId, expiresAt) {
+  const now = new Date().toISOString();
+  db.prepare(`
+    INSERT INTO sessions (token_hash, user_id, created_at, expires_at)
+    VALUES (?, ?, ?, ?)
+  `).run(tokenHash, userId, now, expiresAt);
+}
+
+export function getSessionWithUser(db, tokenHash) {
+  return db.prepare(`
+    SELECT s.token_hash, s.user_id, s.expires_at, u.username
+    FROM sessions s
+    JOIN users u ON u.id = s.user_id
+    WHERE s.token_hash = ?
+  `).get(tokenHash);
+}
+
+export function deleteSession(db, tokenHash) {
+  db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(tokenHash);
+}
+
+export function deleteUserSessions(db, userId) {
+  db.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId);
+}
+
+export function pruneExpiredSessions(db, nowIso = new Date().toISOString()) {
+  db.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(nowIso);
 }

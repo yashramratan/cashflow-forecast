@@ -7,12 +7,22 @@ import { loadDemoData } from '../src/seed.js';
 let db;
 let server;
 let baseUrl;
+let sessionCookie = '';
 
 async function req(path, options = {}) {
+  const headers = {
+    'Content-Type': 'application/json',
+    ...(sessionCookie ? { Cookie: sessionCookie } : {}),
+    ...(options.headers || {})
+  };
   const res = await fetch(`${baseUrl}${path}`, {
-    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
-    ...options
+    ...options,
+    headers
   });
+  const setCookie = res.headers.get('set-cookie');
+  if (setCookie) {
+    sessionCookie = setCookie.split(';')[0];
+  }
   const text = await res.text();
   const data = text ? JSON.parse(text) : null;
   return { status: res.status, data };
@@ -25,6 +35,12 @@ before(async () => {
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const { port } = server.address();
   baseUrl = `http://127.0.0.1:${port}`;
+
+  const setupRes = await req('/api/auth/setup', {
+    method: 'POST',
+    body: JSON.stringify({ username: 'yash', password: 'test-password-123' })
+  });
+  assert.equal(setupRes.status, 201);
 });
 
 after(async () => {

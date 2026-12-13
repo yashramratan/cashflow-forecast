@@ -19,6 +19,9 @@ import {
 } from './ui-enhancements.js';
 
 const state = {
+  authenticated: false,
+  needsSetup: false,
+  username: null,
   view: 'dashboard',
   horizon: 30,
   showSettled: true,
@@ -37,6 +40,63 @@ const state = {
 
 let pendingConfirmResolve = null;
 
+function showAuthScreen({ needsSetup }) {
+  state.authenticated = false;
+  state.needsSetup = Boolean(needsSetup);
+  state.username = null;
+
+  document.getElementById('app-shell').hidden = true;
+  const authScreen = document.getElementById('auth-screen');
+  authScreen.hidden = false;
+
+  const title = document.getElementById('auth-title');
+  const subtitle = document.getElementById('auth-subtitle');
+  const confirmField = document.getElementById('auth-confirm-field');
+  const confirmInput = document.getElementById('auth-password-confirm');
+  const passwordInput = document.getElementById('auth-password');
+  const submitBtn = document.getElementById('auth-submit-btn');
+  const errEl = document.getElementById('auth-error');
+
+  errEl.hidden = true;
+  errEl.textContent = '';
+  document.getElementById('auth-form').reset();
+  document.getElementById('auth-remember').checked = true;
+  passwordInput.type = 'password';
+  const toggleBtn = document.getElementById('btn-toggle-password');
+  toggleBtn.textContent = 'Show';
+  toggleBtn.setAttribute('aria-pressed', 'false');
+
+  if (state.needsSetup) {
+    title.textContent = 'Create Owner Account';
+    subtitle.textContent = 'Set up your personal login to protect your EuroFlow cashflow data.';
+    confirmField.hidden = false;
+    confirmInput.required = true;
+    passwordInput.setAttribute('autocomplete', 'new-password');
+    submitBtn.textContent = 'Create Account & Sign In';
+  } else {
+    title.textContent = 'Sign in to EuroFlow';
+    subtitle.textContent = 'Personal finance & EUR cashflow forecasting';
+    confirmField.hidden = true;
+    confirmInput.required = false;
+    passwordInput.setAttribute('autocomplete', 'current-password');
+    submitBtn.textContent = 'Sign In';
+  }
+
+  document.getElementById('auth-username').focus();
+}
+
+function showAppShell(username) {
+  state.authenticated = true;
+  state.needsSetup = false;
+  state.username = username || null;
+  document.getElementById('auth-screen').hidden = true;
+  document.getElementById('app-shell').hidden = false;
+  const accountLabel = document.getElementById('settings-account-label');
+  if (accountLabel) {
+    accountLabel.textContent = username ? `Signed in as ${username}` : 'Signed in';
+  }
+}
+
 async function api(path, options = {}) {
   const res = await fetch(path, {
     headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
@@ -50,6 +110,9 @@ async function api(path, options = {}) {
     data = null;
   }
   if (!res.ok) {
+    if (res.status === 401 && !path.startsWith('/api/auth/')) {
+      showAuthScreen({ needsSetup: Boolean(data?.needs_setup) });
+    }
     throw new Error(data?.error || `Request failed (${res.status})`);
   }
   return data;
@@ -1077,6 +1140,95 @@ function bindEvents() {
       showToast(err.message, true);
     }
   });
+
+  // Auth: show/hide password
+  document.getElementById('btn-toggle-password').addEventListener('click', (e) => {
+    const btn = e.currentTarget;
+    const input = document.getElementById('auth-password');
+    const showing = input.type === 'text';
+    input.type = showing ? 'password' : 'text';
+    btn.textContent = showing ? 'Show' : 'Hide';
+    btn.setAttribute('aria-pressed', showing ? 'false' : 'true');
+  });
+
+  // Auth: login or first-run setup submit
+  document.getElementById('auth-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errEl = document.getElementById('auth-error');
+    errEl.hidden = true;
+    errEl.textContent = '';
+
+    if (!e.target.reportValidity()) return;
+
+    const username = document.getElementById('auth-username').value.trim();
+    const password = document.getElementById('auth-password').value;
+    const confirm = document.getElementById('auth-password-confirm').value;
+    const remember = document.getElementById('auth-remember').checked;
+
+    if (state.needsSetup && password !== confirm) {
+      errEl.textContent = 'Passwords do not match.';
+      errEl.hidden = false;
+      document.getElementById('auth-password-confirm').focus();
+      return;
+    }
+
+    try {
+      const endpoint = state.needsSetup ? '/api/auth/setup' : '/api/auth/login';
+      const result = await api(endpoint, {
+        method: 'POST',
+        body: JSON.stringify({ username, password, remember })
+      });
+      showAppShell(result.username);
+      const initialDash = await api(`/api/dashboard?today=${todayPlainDate()}`);
+      state.horizon = initialDash.settings?.default_horizon_days || 30;
+      await refreshAll();
+      switchView('dashboard');
+    } catch (err) {
+      errEl.textContent = err.message;
+      errEl.hidden = false;
+    }
+  });
+
+  // Auth: sign out
+  const handleLogout = async () => {
+    try {
+      await api('/api/auth/logout', { method: 'POST' });
+    } catch {
+      // proceed to auth screen even if session already expired
+    }
+    showAuthScreen({ needsSetup: false });
+  };
+  document.getElementById('btn-logout').addEventListener('click', handleLogout);
+  document.getElementById('btn-settings-logout').addEventListener('click', handleLogout);
+
+  // Auth: change password in Settings
+  document.getElementById('change-password-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!e.target.reportValidity()) return;
+    const currentPassword = document.getElementById('cp-current').value;
+    const newPassword = document.getElementById('cp-new').value;
+    const confirmPassword = document.getElementById('cp-confirm').value;
+
+    if (newPassword !== confirmPassword) {
+      showToast('New passwords do not match.', true);
+      document.getElementById('cp-confirm').focus();
+      return;
+    }
+
+    try {
+      await api('/api/auth/change-password', {
+        method: 'POST',
+        body: JSON.stringify({
+          current_password: currentPassword,
+          new_password: newPassword
+        })
+      });
+      e.target.reset();
+      showToast('Password updated successfully');
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  });
 }
 
 async function init() {
@@ -1085,6 +1237,13 @@ async function init() {
   initFormValidationAccessibility();
   bindEvents();
 
+  const authStatus = await api('/api/auth/status');
+  if (!authStatus.authenticated) {
+    showAuthScreen({ needsSetup: authStatus.needs_setup });
+    return;
+  }
+
+  showAppShell(authStatus.username);
   const initialDash = await api(`/api/dashboard?today=${todayPlainDate()}`);
   state.horizon = initialDash.settings?.default_horizon_days || 30;
   await refreshAll();

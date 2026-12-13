@@ -12,6 +12,9 @@ services:
       PORT: "3000"
       DB_PATH: "/data/cashflow.db"
       TZ: "${TZ:-Europe/Amsterdam}"
+      # Optional: pre-seed the owner login on first boot (otherwise set up via the web UI on first visit)
+      AUTH_USERNAME: "${AUTH_USERNAME:-}"
+      AUTH_PASSWORD: "${AUTH_PASSWORD:-}"
     volumes:
       - cashflow_data:/data
     networks:
