@@ -170,10 +170,46 @@ async function refreshAll() {
   state.ious = iousData.ious || [];
   state.iouGroups = iousData.grouped || [];
 
+  renderPersonSuggestions();
   renderDashboard();
   renderItemsView();
   renderIousView();
   renderSettingsView();
+}
+
+function renderPersonSuggestions() {
+  const datalist = document.getElementById('iou-people-list');
+  const dashChips = document.getElementById('dash-person-chips');
+  const modalChips = document.getElementById('iou-modal-person-chips');
+  const currentDashPerson = (document.getElementById('dash-quick-iou-person')?.value || '').trim().toLowerCase();
+
+  datalist.innerHTML = state.iouGroups
+    .map((g) => `<option value="${escapeHtml(g.person_name)}"></option>`)
+    .join('');
+
+  if (state.iouGroups.length === 0) {
+    dashChips.innerHTML = '';
+    modalChips.innerHTML = '';
+    return;
+  }
+
+  dashChips.innerHTML = state.iouGroups.map((g) => {
+    const selected = currentDashPerson && g.person_name.toLowerCase() === currentDashPerson;
+    return `
+      <button type="button" class="person-chip${selected ? ' is-selected' : ''}" data-pick-person="${escapeHtml(g.person_name)}">
+        <span>${escapeHtml(g.person_name)}</span>
+        <span class="person-chip-amt">${escapeHtml(formatEur(g.total_remaining_cents))}</span>
+        <span class="person-chip-plus" aria-hidden="true">+</span>
+      </button>
+    `;
+  }).join('');
+
+  modalChips.innerHTML = state.iouGroups.map((g) => `
+    <button type="button" class="person-chip" data-modal-pick-person="${escapeHtml(g.person_name)}">
+      <span>${escapeHtml(g.person_name)}</span>
+      <span class="person-chip-amt">${escapeHtml(formatEur(g.total_remaining_cents))}</span>
+    </button>
+  `).join('');
 }
 
 function switchView(viewName) {
@@ -547,8 +583,16 @@ function renderIousView() {
               ${group.items.length} ${group.items.length === 1 ? 'post' : 'posten'}
             </span>
           </div>
-          <div class="iou-group-total">
-            Nog tegoed: ${escapeHtml(formatEur(group.total_remaining_cents))}
+          <div class="iou-group-right">
+            <div class="iou-group-total">
+              Nog tegoed: ${escapeHtml(formatEur(group.total_remaining_cents))}
+            </div>
+            <button
+              type="button"
+              class="btn btn-primary btn-xs"
+              data-action="add-iou-for-person"
+              data-person="${escapeHtml(group.person_name)}"
+            >+ Bedrag toevoegen</button>
           </div>
         </div>
         <div class="iou-list">${rowsHtml}</div>
@@ -632,18 +676,27 @@ function openOccurrenceDialog(itemId, occIndex) {
   openDialog('dialog-occurrence');
 }
 
-function openIouDialog(iou = null) {
+function openIouDialog(iou = null, presetPerson = '') {
   const form = document.getElementById('iou-form');
   form.reset();
-  document.getElementById('dialog-iou-title').textContent = iou ? 'Tegoed bewerken' : 'Tegoed toevoegen';
+  const title = iou
+    ? 'Tegoed bewerken'
+    : presetPerson
+      ? `Bedrag toevoegen voor ${presetPerson}`
+      : 'Tegoed toevoegen';
+  document.getElementById('dialog-iou-title').textContent = title;
   document.getElementById('iou-id').value = iou ? String(iou.id) : '';
-  document.getElementById('iou-person').value = iou ? iou.person_name : '';
+  document.getElementById('iou-person').value = iou ? iou.person_name : presetPerson;
   document.getElementById('iou-amount').value = iou ? centsToInput(iou.amount_cents) : '';
   document.getElementById('iou-paid').value = iou ? centsToInput(iou.paid_cents) : '0.00';
   document.getElementById('iou-description').value = iou ? iou.description : '';
   document.getElementById('iou-date-lent').value = iou ? iou.date_lent : todayPlainDate();
   document.getElementById('iou-payback-date').value = iou?.expected_payback_date || '';
+  document.getElementById('iou-modal-person-chips').hidden = Boolean(iou);
   openDialog('dialog-iou');
+  if (!iou && presetPerson) {
+    document.getElementById('iou-amount').focus();
+  }
 }
 
 function openIouPaymentDialog(iouId) {
@@ -686,6 +739,9 @@ function bindEvents() {
     tab.addEventListener('click', () => switchView(tab.dataset.view));
   }
   document.getElementById('btn-kpi-ious').addEventListener('click', () => switchView('ious'));
+  document.getElementById('btn-dash-goto-ious').addEventListener('click', () => switchView('ious'));
+  document.getElementById('btn-kpi-add-iou').addEventListener('click', () => openIouDialog(null));
+  document.getElementById('btn-add-iou-timeline').addEventListener('click', () => openIouDialog(null));
 
   // Quick balance triggers
   document.getElementById('btn-quick-balance').addEventListener('click', openBalanceDialog);
@@ -698,6 +754,78 @@ function bindEvents() {
 
   // Add IOU trigger
   document.getElementById('btn-add-iou').addEventListener('click', () => openIouDialog(null));
+
+  // Quick per-person chips on Overzicht
+  document.getElementById('dash-person-chips').addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-pick-person]');
+    if (!chip) return;
+    const personInput = document.getElementById('dash-quick-iou-person');
+    personInput.value = chip.dataset.pickPerson;
+    renderPersonSuggestions();
+    document.getElementById('dash-quick-iou-amount').focus();
+  });
+
+  document.getElementById('dash-quick-iou-person').addEventListener('input', () => {
+    const val = document.getElementById('dash-quick-iou-person').value.trim().toLowerCase();
+    for (const chip of document.querySelectorAll('#dash-person-chips .person-chip')) {
+      chip.classList.toggle('is-selected', Boolean(val) && chip.dataset.pickPerson.toLowerCase() === val);
+    }
+  });
+
+  // Quick person chips inside IOU modal
+  document.getElementById('iou-modal-person-chips').addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-modal-pick-person]');
+    if (!chip) return;
+    document.getElementById('iou-person').value = chip.dataset.modalPickPerson;
+    document.getElementById('iou-amount').focus();
+  });
+
+  const submitQuickIou = async ({ formEl, personEl, amountEl, descEl, paybackEl }) => {
+    if (!formEl.reportValidity()) return;
+    const personName = personEl.value.trim();
+    const amountCents = eurosToCents(amountEl.value);
+    if (!personName || !amountCents || amountCents <= 0) return;
+    try {
+      await api('/api/ious', {
+        method: 'POST',
+        body: JSON.stringify({
+          person_name: personName,
+          amount_cents: amountCents,
+          paid_cents: 0,
+          description: descEl.value.trim(),
+          date_lent: todayPlainDate(),
+          expected_payback_date: paybackEl.value || null
+        })
+      });
+      formEl.reset();
+      await refreshAll();
+      showToast(`${formatEur(amountCents)} toegevoegd voor ${personName}`);
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  };
+
+  document.getElementById('dash-quick-iou-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    submitQuickIou({
+      formEl: e.currentTarget,
+      personEl: document.getElementById('dash-quick-iou-person'),
+      amountEl: document.getElementById('dash-quick-iou-amount'),
+      descEl: document.getElementById('dash-quick-iou-desc'),
+      paybackEl: document.getElementById('dash-quick-iou-payback')
+    });
+  });
+
+  document.getElementById('ious-quick-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    submitQuickIou({
+      formEl: e.currentTarget,
+      personEl: document.getElementById('ious-quick-person'),
+      amountEl: document.getElementById('ious-quick-amount'),
+      descEl: document.getElementById('ious-quick-desc'),
+      paybackEl: document.getElementById('ious-quick-payback')
+    });
+  });
 
   // Horizon selector
   for (const btn of document.querySelectorAll('[data-horizon]')) {
@@ -1030,6 +1158,8 @@ function bindEvents() {
       } catch (err) {
         showToast(err.message, true);
       }
+    } else if (action === 'add-iou-for-person') {
+      openIouDialog(null, btn.dataset.person || '');
     } else if (action === 'iou-pay') {
       openIouPaymentDialog(Number(btn.dataset.iouId));
     } else if (action === 'edit-iou') {

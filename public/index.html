@@ -153,7 +153,10 @@
           <article class="kpi-card">
             <div class="kpi-head">
               <span class="kpi-label">Nog tegoed</span>
-              <button type="button" id="btn-kpi-ious" class="btn-chip">Bekijken</button>
+              <div class="kpi-chip-group">
+                <button type="button" id="btn-kpi-add-iou" class="btn-chip">+ Toevoegen</button>
+                <button type="button" id="btn-kpi-ious" class="btn-chip">Bekijken</button>
+              </div>
             </div>
             <div id="kpi-total-owed" class="kpi-value text-accent">€ 0,00</div>
             <div id="kpi-owed-people" class="kpi-meta">0 personen</div>
@@ -165,6 +168,75 @@
           <span class="alert-icon" aria-hidden="true">!</span>
           <span id="forecast-alert-text"></span>
         </div>
+
+        <!-- Snel tegoed per persoon toevoegen (Overzicht) -->
+        <section id="dashboard-quick-iou-card" class="panel-card quick-iou-card" aria-labelledby="quick-iou-heading">
+          <div class="panel-header">
+            <div>
+              <h2 id="quick-iou-heading" class="panel-title">Tegoeden per persoon</h2>
+              <p class="panel-subtitle">Tik op een persoon om direct een bedrag bij te boeken, of vul een nieuwe naam in.</p>
+            </div>
+            <button type="button" id="btn-dash-goto-ious" class="btn btn-ghost btn-sm">Alle tegoeden →</button>
+          </div>
+
+          <div id="dash-person-chips" class="person-chips" aria-label="Bestaande personen"></div>
+
+          <form id="dash-quick-iou-form" class="quick-iou-form" novalidate>
+            <div class="field">
+              <label for="dash-quick-iou-person" class="visually-hidden">Naam van persoon</label>
+              <input
+                type="text"
+                id="dash-quick-iou-person"
+                list="iou-people-list"
+                required
+                maxlength="80"
+                placeholder="Persoon (bijv. Alex de Vries)"
+                data-error="dash-quick-iou-person-error"
+              >
+              <div id="dash-quick-iou-person-error" class="error-msg">
+                <span role="img" aria-label="Fout">!</span> Vul een naam in.
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="dash-quick-iou-amount" class="visually-hidden">Bedrag (€)</label>
+              <input
+                type="number"
+                step="0.01"
+                min="0.01"
+                id="dash-quick-iou-amount"
+                required
+                placeholder="Bedrag (€)"
+                data-error="dash-quick-iou-amount-error"
+              >
+              <div id="dash-quick-iou-amount-error" class="error-msg">
+                <span role="img" aria-label="Fout">!</span> Bedrag &gt; € 0,00.
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="dash-quick-iou-desc" class="visually-hidden">Omschrijving (optioneel)</label>
+              <input
+                type="text"
+                id="dash-quick-iou-desc"
+                maxlength="200"
+                placeholder="Omschrijving (optioneel)"
+              >
+            </div>
+
+            <div class="field">
+              <label for="dash-quick-iou-payback" class="visually-hidden">Verwachte terugbetaaldatum (optioneel)</label>
+              <input
+                type="date"
+                id="dash-quick-iou-payback"
+                aria-label="Verwachte terugbetaaldatum (optioneel)"
+                title="Verwachte terugbetaaldatum (optioneel)"
+              >
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-sm">+ Toevoegen</button>
+          </form>
+        </section>
 
         <!-- Prognose-instellingen en filters -->
         <section class="toolbar-card" aria-label="Prognose-instellingen en filters">
@@ -235,7 +307,10 @@
               <h2 id="timeline-heading" class="panel-title">Kasstroomtijdlijn</h2>
               <p id="timeline-subtitle" class="panel-subtitle">Chronologisch overzicht op basis van je live saldo</p>
             </div>
-            <button type="button" id="btn-add-item-timeline" class="btn btn-primary btn-sm">+ Betaling / inkomen</button>
+            <div class="row-actions">
+              <button type="button" id="btn-add-iou-timeline" class="btn btn-secondary btn-sm">+ Tegoed</button>
+              <button type="button" id="btn-add-item-timeline" class="btn btn-primary btn-sm">+ Betaling / inkomen</button>
+            </div>
           </div>
 
           <div tabindex="0" role="region" aria-labelledby="timeline-heading" class="table-wrapper">
@@ -294,6 +369,64 @@
           </div>
           <button type="button" id="btn-add-iou" class="btn btn-primary">+ Tegoed toevoegen</button>
         </div>
+
+        <section class="panel-card quick-iou-card" aria-label="Snel tegoed toevoegen">
+          <form id="ious-quick-form" class="quick-iou-form" novalidate>
+            <div class="field">
+              <label for="ious-quick-person" class="visually-hidden">Naam van persoon</label>
+              <input
+                type="text"
+                id="ious-quick-person"
+                list="iou-people-list"
+                required
+                maxlength="80"
+                placeholder="Persoon (bijv. Alex de Vries)"
+                data-error="ious-quick-person-error"
+              >
+              <div id="ious-quick-person-error" class="error-msg">
+                <span role="img" aria-label="Fout">!</span> Vul een naam in.
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="ious-quick-amount" class="visually-hidden">Bedrag (€)</label>
+              <input
+                type="number"
+                step="0.01"
+                min="0.01"
+                id="ious-quick-amount"
+                required
+                placeholder="Bedrag (€)"
+                data-error="ious-quick-amount-error"
+              >
+              <div id="ious-quick-amount-error" class="error-msg">
+                <span role="img" aria-label="Fout">!</span> Bedrag &gt; € 0,00.
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="ious-quick-desc" class="visually-hidden">Omschrijving (optioneel)</label>
+              <input
+                type="text"
+                id="ious-quick-desc"
+                maxlength="200"
+                placeholder="Omschrijving (optioneel)"
+              >
+            </div>
+
+            <div class="field">
+              <label for="ious-quick-payback" class="visually-hidden">Verwachte terugbetaaldatum (optioneel)</label>
+              <input
+                type="date"
+                id="ious-quick-payback"
+                aria-label="Verwachte terugbetaaldatum (optioneel)"
+                title="Verwachte terugbetaaldatum (optioneel)"
+              >
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-sm">+ Toevoegen</button>
+          </form>
+        </section>
 
         <div class="items-filter-bar">
           <div class="filter-pills" role="group" aria-label="Filter tegoeden">
@@ -671,9 +804,11 @@
       <div class="field">
         <label for="iou-person">Naam van persoon</label>
         <span id="iou-person-hint" class="hint">Dezelfde naam wordt automatisch per persoon opgeteld.</span>
+        <div id="iou-modal-person-chips" class="person-chips person-chips-compact" aria-label="Kies bestaande persoon"></div>
         <input
           type="text"
           id="iou-person"
+          list="iou-people-list"
           required
           maxlength="80"
           autofocus
@@ -766,6 +901,8 @@
       <button value="confirm" id="dialog-confirm-btn" class="btn btn-danger">Bevestigen</button>
     </form>
   </dialog>
+
+  <datalist id="iou-people-list"></datalist>
 
   <div id="toast-region" class="toast-region" role="status" aria-live="polite"></div>
 
