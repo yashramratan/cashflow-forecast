@@ -185,4 +185,36 @@ describe('engine.buildForecast', () => {
     assert.equal(on.kpis.projected_month_end_cents, 15000);
     assert.equal(on.alerts.first_negative_date, null);
   });
+
+  it('tracks two-way owed_to_me and i_owe balances per person and in forecast', () => {
+    const ious = [
+      {
+        id: 1, person_name: 'Alex', direction: 'owed_to_me', amount_cents: 10000, paid_cents: 0,
+        description: 'Tickets', date_lent: '2026-12-01', expected_payback_date: '2026-12-15', status: 'unpaid'
+      },
+      {
+        id: 2, person_name: 'Alex', direction: 'i_owe', amount_cents: 3500, paid_cents: 0,
+        description: 'Dinner', date_lent: '2026-12-02', expected_payback_date: '2026-12-16', status: 'unpaid'
+      }
+    ];
+
+    const grouped = groupIousByPerson(ious);
+    assert.equal(grouped.length, 1);
+    assert.equal(grouped[0].owed_to_me_remaining_cents, 10000);
+    assert.equal(grouped[0].i_owe_remaining_cents, 3500);
+    assert.equal(grouped[0].net_balance_cents, 6500);
+    assert.equal(grouped[0].can_settle, true);
+
+    const forecast = buildForecast({
+      settings: makeSettings({ current_balance_cents: 50000, include_ious_in_forecast: 1 }),
+      items: [], occurrences: [], ious, today: '2026-12-13', horizonDays: 30
+    });
+    assert.equal(forecast.kpis.total_owed_cents, 10000);
+    assert.equal(forecast.kpis.total_i_owe_cents, 3500);
+    assert.equal(forecast.kpis.net_iou_cents, 6500);
+    assert.equal(forecast.kpis.projected_month_end_cents, 56500);
+    assert.equal(forecast.timeline[0].iou_direction, 'owed_to_me');
+    assert.equal(forecast.timeline[1].iou_direction, 'i_owe');
+    assert.equal(forecast.timeline[1].signed_cents, -3500);
+  });
 });

@@ -61,6 +61,7 @@ export function openDatabase(dbPath = process.env.DB_PATH || DEFAULT_DB_PATH) {
     CREATE TABLE IF NOT EXISTS ious (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       person_name TEXT NOT NULL,
+      direction TEXT NOT NULL DEFAULT 'owed_to_me' CHECK (direction IN ('owed_to_me', 'i_owe')),
       amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
       paid_cents INTEGER NOT NULL DEFAULT 0 CHECK (paid_cents >= 0),
       description TEXT NOT NULL DEFAULT '',
@@ -86,6 +87,14 @@ export function openDatabase(dbPath = process.env.DB_PATH || DEFAULT_DB_PATH) {
       expires_at TEXT NOT NULL
     );
   `);
+
+  const iouColumns = db.prepare('PRAGMA table_info(ious)').all();
+  if (!iouColumns.some((col) => col.name === 'direction')) {
+    db.exec(`
+      ALTER TABLE ious
+      ADD COLUMN direction TEXT NOT NULL DEFAULT 'owed_to_me' CHECK (direction IN ('owed_to_me', 'i_owe'));
+    `);
+  }
 
   const nowIso = new Date().toISOString();
   db.prepare(`
@@ -294,15 +303,17 @@ export function computeIouStatus(amountCents, paidCents) {
 
 export function createIou(db, data) {
   const now = new Date().toISOString();
+  const direction = data.direction === 'i_owe' ? 'i_owe' : 'owed_to_me';
   const paidCents = Math.min(data.amount_cents, Math.max(0, data.paid_cents ?? 0));
   const status = computeIouStatus(data.amount_cents, paidCents);
   const result = db.prepare(`
     INSERT INTO ious (
-      person_name, amount_cents, paid_cents, description,
+      person_name, direction, amount_cents, paid_cents, description,
       date_lent, expected_payback_date, status, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     data.person_name.trim(),
+    direction,
     data.amount_cents,
     paidCents,
     data.description || '',
@@ -319,6 +330,9 @@ export function updateIou(db, id, data) {
   const existing = getIouById(db, id);
   if (!existing) return null;
 
+  const direction = data.direction !== undefined
+    ? (data.direction === 'i_owe' ? 'i_owe' : 'owed_to_me')
+    : (existing.direction || 'owed_to_me');
   const amountCents = data.amount_cents ?? existing.amount_cents;
   let paidCents = data.paid_cents !== undefined ? data.paid_cents : existing.paid_cents;
   paidCents = Math.min(amountCents, Math.max(0, paidCents));
@@ -328,6 +342,7 @@ export function updateIou(db, id, data) {
   db.prepare(`
     UPDATE ious
     SET person_name = ?,
+        direction = ?,
         amount_cents = ?,
         paid_cents = ?,
         description = ?,
@@ -338,6 +353,7 @@ export function updateIou(db, id, data) {
     WHERE id = ?
   `).run(
     (data.person_name ?? existing.person_name).trim(),
+    direction,
     amountCents,
     paidCents,
     data.description !== undefined ? data.description : existing.description,
@@ -348,6 +364,89 @@ export function updateIou(db, id, data) {
     id
   );
   return getIouById(db, id);
+}
+
+export function settlePersonIous(db, { personName, owedToMeIds, iOweIds }) {
+  const targetKey = String(personName || '').trim().toLowerCase();
+  const uniqueOwedIds = Array.from(new Set(owedToMeIds));
+  const uniqueIOweIds = Array.from(new Set(iOweIds));
+
+  if (!targetKey || uniqueOwedIds.length === 0 || uniqueIOweIds.length === 0) {
+    throw new Error('Selecteer minimaal één post aan beide kanten om te verrekenen');
+  }
+
+  const loadSide = (ids, expectedDirection) => {
+    const rows = [];
+    for (const id of ids) {
+      const row = getIouById(db, id);
+      if (!row) {
+        throw new Error(`Tegoed #${id} niet gevonden`);
+      }
+      const rowKey = String(row.person_name || '').trim().toLowerCase();
+      if (rowKey !== targetKey) {
+        throw new Error(`Post #${id} hoort niet bij ${personName}`);
+      }
+      const dir = row.direction || 'owed_to_me';
+      if (dir !== expectedDirection) {
+        throw new Error(`Post #${id} heeft een ongeldige richting voor verrekening`);
+      }
+      const remaining = Math.max(0, row.amount_cents - row.paid_cents);
+      if (remaining <= 0 || row.status === 'paid') {
+        throw new Error(`Post #${id} is al volledig betaald`);
+      }
+      rows.push({ ...row, remaining_cents: remaining });
+    }
+    rows.sort((a, b) => a.date_lent.localeCompare(b.date_lent) || a.id - b.id);
+    return rows;
+  };
+
+  const owedRows = loadSide(uniqueOwedIds, 'owed_to_me');
+  const iOweRows = loadSide(uniqueIOweIds, 'i_owe');
+
+  const sumOwed = owedRows.reduce((acc, r) => acc + r.remaining_cents, 0);
+  const sumIOwe = iOweRows.reduce((acc, r) => acc + r.remaining_cents, 0);
+  const settleCents = Math.min(sumOwed, sumIOwe);
+
+  if (settleCents <= 0) {
+    throw new Error('Er valt geen bedrag te verrekenen tussen de geselecteerde posten');
+  }
+
+  const now = new Date().toISOString();
+  const updatedIds = [];
+
+  db.exec('BEGIN');
+  try {
+    const applySettlement = (rows) => {
+      let leftToApply = settleCents;
+      const stmt = db.prepare(`
+        UPDATE ious SET paid_cents = ?, status = ?, updated_at = ? WHERE id = ?
+      `);
+      for (const row of rows) {
+        if (leftToApply <= 0) break;
+        const delta = Math.min(row.remaining_cents, leftToApply);
+        const nextPaid = row.paid_cents + delta;
+        const nextStatus = computeIouStatus(row.amount_cents, nextPaid);
+        stmt.run(nextPaid, nextStatus, now, row.id);
+        updatedIds.push(row.id);
+        leftToApply -= delta;
+      }
+    };
+
+    applySettlement(owedRows);
+    applySettlement(iOweRows);
+
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+
+  return {
+    settled_cents: settleCents,
+    remaining_owed_to_me_cents: sumOwed - settleCents,
+    remaining_i_owe_cents: sumIOwe - settleCents,
+    updated_ids: updatedIds
+  };
 }
 
 export function recordIouPayment(db, id, { addPaidCents, markPaid }) {
@@ -478,16 +577,18 @@ export function importAllData(db, payload) {
 
     const insertIou = db.prepare(`
       INSERT INTO ious (
-        person_name, amount_cents, paid_cents, description,
+        person_name, direction, amount_cents, paid_cents, description,
         date_lent, expected_payback_date, status, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
 
     for (const iou of payload.ious || []) {
+      const direction = iou.direction === 'i_owe' ? 'i_owe' : 'owed_to_me';
       const paidCents = Math.min(iou.amount_cents, Math.max(0, iou.paid_cents ?? 0));
       const status = computeIouStatus(iou.amount_cents, paidCents);
       insertIou.run(
         String(iou.person_name).trim(),
+        direction,
         iou.amount_cents,
         paidCents,
         iou.description || '',

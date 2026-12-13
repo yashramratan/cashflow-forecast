@@ -161,11 +161,22 @@ export function loadDemoData(db, today = todayIso()) {
 
     createIou(db, {
       person_name: 'Alex de Vries',
+      direction: 'owed_to_me',
       amount_cents: 6500,
       paid_cents: 2500,
       description: 'Etentje gedeeld',
       date_lent: addDays(today, -6),
       expected_payback_date: null
+    });
+
+    createIou(db, {
+      person_name: 'Alex de Vries',
+      direction: 'i_owe',
+      amount_cents: 4500,
+      paid_cents: 0,
+      description: 'Benzine roadtrip',
+      date_lent: addDays(today, -4),
+      expected_payback_date: addDays(today, 12)
     });
 
     createIou(db, {

@@ -33,6 +33,7 @@ import {
   pruneExpiredSessions,
   recordIouPayment,
   setItemPaused,
+  settlePersonIous,
   updateBalance,
   updateIou,
   updateItem,
@@ -260,6 +261,15 @@ function validateIouPayload(body, isPartial = false) {
       throw new HttpError(400, 'person_name is required (1-80 characters)');
     }
     out.person_name = person;
+  }
+
+  if (body.direction !== undefined) {
+    if (body.direction !== 'owed_to_me' && body.direction !== 'i_owe') {
+      throw new HttpError(400, 'direction must be "owed_to_me" or "i_owe"');
+    }
+    out.direction = body.direction;
+  } else if (!isPartial) {
+    out.direction = 'owed_to_me';
   }
 
   if (!isPartial || body.amount_cents !== undefined) {
@@ -695,6 +705,34 @@ export function createAppServer(db) {
         const data = validateIouPayload(body, false);
         const created = createIou(db, data);
         return sendJson(res, 201, created);
+      }
+
+      if (method === 'POST' && pathname === '/api/ious/settle') {
+        const body = await readJsonBody(req);
+        const personName = typeof body.person_name === 'string' ? body.person_name.trim() : '';
+        if (!personName) {
+          throw new HttpError(400, 'Persoonsnaam is verplicht om te verrekenen');
+        }
+        const owedIds = Array.isArray(body.owed_to_me_ids) ? body.owed_to_me_ids.map(Number) : [];
+        const iOweIds = Array.isArray(body.i_owe_ids) ? body.i_owe_ids.map(Number) : [];
+        if (
+          owedIds.length === 0 ||
+          iOweIds.length === 0 ||
+          owedIds.some((id) => !Number.isInteger(id) || id <= 0) ||
+          iOweIds.some((id) => !Number.isInteger(id) || id <= 0)
+        ) {
+          throw new HttpError(400, 'Selecteer minimaal één tegoed en één schuld om te verrekenen');
+        }
+        try {
+          const result = settlePersonIous(db, {
+            personName,
+            owedToMeIds: owedIds,
+            iOweIds: iOweIds
+          });
+          return sendJson(res, 200, result);
+        } catch (err) {
+          throw new HttpError(400, err.message);
+        }
       }
 
       const iouMatch = pathname.match(/^\/api\/ious\/(\d+)$/);

@@ -1,5 +1,9 @@
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { openDatabase } from '../src/db.js';
 import { createAppServer } from '../src/routes.js';
 import { loadDemoData } from '../src/seed.js';
@@ -156,5 +160,115 @@ describe('REST API integration', () => {
 
     const afterImport = await req('/api/ious');
     assert.ok(afterImport.data.ious.some((i) => i.person_name === 'Jordan' && i.paid_cents === 4000));
+  });
+
+  it('supports selective settlement between owed_to_me and i_owe entries for a person', async () => {
+    const o1 = await req('/api/ious', {
+      method: 'POST',
+      body: JSON.stringify({
+        person_name: 'Sanne',
+        direction: 'owed_to_me',
+        amount_cents: 4000,
+        description: 'Etentje',
+        date_lent: '2026-12-01'
+      })
+    });
+    const o2 = await req('/api/ious', {
+      method: 'POST',
+      body: JSON.stringify({
+        person_name: 'Sanne',
+        direction: 'owed_to_me',
+        amount_cents: 12000,
+        description: 'Tickets',
+        date_lent: '2026-12-02'
+      })
+    });
+    const d1 = await req('/api/ious', {
+      method: 'POST',
+      body: JSON.stringify({
+        person_name: 'Sanne',
+        direction: 'i_owe',
+        amount_cents: 3000,
+        description: 'Pizza',
+        date_lent: '2026-12-03'
+      })
+    });
+    const d2 = await req('/api/ious', {
+      method: 'POST',
+      body: JSON.stringify({
+        person_name: 'Sanne',
+        direction: 'i_owe',
+        amount_cents: 4500,
+        description: 'Benzine',
+        date_lent: '2026-12-04'
+      })
+    });
+
+    // Reject empty or invalid settle selection
+    const badSettle = await req('/api/ious/settle', {
+      method: 'POST',
+      body: JSON.stringify({
+        person_name: 'Sanne',
+        owed_to_me_ids: [o1.data.id],
+        i_owe_ids: []
+      })
+    });
+    assert.equal(badSettle.status, 400);
+
+    // Selectively settle o1 (€40) against d1 (€30), leaving o2 and d2 untouched
+    const settleRes = await req('/api/ious/settle', {
+      method: 'POST',
+      body: JSON.stringify({
+        person_name: 'Sanne',
+        owed_to_me_ids: [o1.data.id],
+        i_owe_ids: [d1.data.id]
+      })
+    });
+    assert.equal(settleRes.status, 200);
+    assert.equal(settleRes.data.settled_cents, 3000);
+    assert.equal(settleRes.data.remaining_owed_to_me_cents, 1000);
+    assert.equal(settleRes.data.remaining_i_owe_cents, 0);
+
+    const listRes = await req('/api/ious');
+    const byId = new Map(listRes.data.ious.map((x) => [x.id, x]));
+    assert.equal(byId.get(o1.data.id).paid_cents, 3000);
+    assert.equal(byId.get(o1.data.id).status, 'partial');
+    assert.equal(byId.get(d1.data.id).paid_cents, 3000);
+    assert.equal(byId.get(d1.data.id).status, 'paid');
+    assert.equal(byId.get(o2.data.id).paid_cents, 0);
+    assert.equal(byId.get(d2.data.id).paid_cents, 0);
+  });
+
+  it('migrates legacy SQLite DB without ious.direction column cleanly', () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'euroflow-mig-'));
+    const legacyDbPath = path.join(tmpDir, 'legacy.db');
+    try {
+      const raw = new DatabaseSync(legacyDbPath);
+      raw.exec(`
+        CREATE TABLE ious (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          person_name TEXT NOT NULL,
+          amount_cents INTEGER NOT NULL,
+          paid_cents INTEGER NOT NULL DEFAULT 0,
+          description TEXT NOT NULL DEFAULT '',
+          date_lent TEXT NOT NULL,
+          expected_payback_date TEXT,
+          status TEXT NOT NULL DEFAULT 'unpaid',
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        );
+        INSERT INTO ious (person_name, amount_cents, date_lent, created_at, updated_at)
+        VALUES ('Legacy Piet', 2500, '2026-12-01', '2026-12-01T00:00:00Z', '2026-12-01T00:00:00Z');
+      `);
+      raw.close();
+
+      const migrated = openDatabase(legacyDbPath);
+      const row = migrated.prepare('SELECT person_name, direction FROM ious').get();
+      assert.equal(row.person_name, 'Legacy Piet');
+      assert.equal(row.direction, 'owed_to_me');
+      migrated.close();
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
 });

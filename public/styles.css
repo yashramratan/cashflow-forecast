@@ -1314,6 +1314,16 @@ dialog::backdrop {
   font-weight: 600;
 }
 
+.person-chip-amt.is-debt {
+  color: var(--expense);
+}
+
+.person-chip-settle {
+  font-size: 0.74rem;
+  color: var(--warning);
+  font-weight: 700;
+}
+
 .person-chip-plus {
   color: var(--text-muted);
   font-weight: 700;
@@ -1321,7 +1331,7 @@ dialog::backdrop {
 
 .quick-iou-form {
   display: grid;
-  grid-template-columns: minmax(150px, 1.3fr) minmax(110px, 0.8fr) minmax(150px, 1.3fr) minmax(135px, 0.9fr) auto;
+  grid-template-columns: minmax(135px, 0.95fr) minmax(145px, 1.2fr) minmax(105px, 0.75fr) minmax(140px, 1.15fr) minmax(130px, 0.85fr) auto;
   gap: 8px;
   align-items: start;
 }
@@ -1335,6 +1345,133 @@ dialog::backdrop {
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
+}
+
+.iou-balance-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.iou-balance-pill {
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-canvas);
+}
+
+.iou-balance-pill.is-net-pos {
+  color: var(--income);
+  border-color: rgba(52, 211, 153, 0.35);
+}
+
+.iou-balance-pill.is-net-neg {
+  color: var(--expense);
+  border-color: rgba(251, 113, 133, 0.35);
+}
+
+/* Selective Settlement Modal */
+.settle-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.settle-col {
+  background: var(--bg-canvas);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.settle-col-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.settle-col-title {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.settle-check-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.settle-check-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 7px 8px;
+  border-radius: 6px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  font-size: 0.82rem;
+}
+
+.settle-check-item:hover {
+  border-color: var(--border-strong);
+}
+
+.settle-check-item input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.settle-check-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.settle-check-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.settle-check-amt {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.settle-summary {
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font-size: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.settle-summary-highlight {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
 }
 
 /* Responsive Breakpoints */
@@ -1388,7 +1525,8 @@ dialog::backdrop {
   }
 
   .form-row-2,
-  .quick-iou-form {
+  .quick-iou-form,
+  .settle-columns {
     grid-template-columns: 1fr;
   }
 

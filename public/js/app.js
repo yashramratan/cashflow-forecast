@@ -195,21 +195,33 @@ function renderPersonSuggestions() {
 
   dashChips.innerHTML = state.iouGroups.map((g) => {
     const selected = currentDashPerson && g.person_name.toLowerCase() === currentDashPerson;
+    const net = g.net_balance_cents ?? g.total_remaining_cents;
+    const amtText = net === 0 ? formatEur(0) : formatSignedEur(net);
+    const debtCls = net < 0 ? ' is-debt' : '';
+    const settleBadge = g.can_settle
+      ? '<span class="person-chip-settle" title="Openstaande posten aan beide kanten — te verrekenen">⇄</span>'
+      : '';
     return `
       <button type="button" class="person-chip${selected ? ' is-selected' : ''}" data-pick-person="${escapeHtml(g.person_name)}">
         <span>${escapeHtml(g.person_name)}</span>
-        <span class="person-chip-amt">${escapeHtml(formatEur(g.total_remaining_cents))}</span>
+        <span class="person-chip-amt${debtCls}">${escapeHtml(amtText)}</span>
+        ${settleBadge}
         <span class="person-chip-plus" aria-hidden="true">+</span>
       </button>
     `;
   }).join('');
 
-  modalChips.innerHTML = state.iouGroups.map((g) => `
-    <button type="button" class="person-chip" data-modal-pick-person="${escapeHtml(g.person_name)}">
-      <span>${escapeHtml(g.person_name)}</span>
-      <span class="person-chip-amt">${escapeHtml(formatEur(g.total_remaining_cents))}</span>
-    </button>
-  `).join('');
+  modalChips.innerHTML = state.iouGroups.map((g) => {
+    const net = g.net_balance_cents ?? g.total_remaining_cents;
+    const amtText = net === 0 ? formatEur(0) : formatSignedEur(net);
+    const debtCls = net < 0 ? ' is-debt' : '';
+    return `
+      <button type="button" class="person-chip" data-modal-pick-person="${escapeHtml(g.person_name)}">
+        <span>${escapeHtml(g.person_name)}</span>
+        <span class="person-chip-amt${debtCls}">${escapeHtml(amtText)}</span>
+      </button>
+    `;
+  }).join('');
 }
 
 function switchView(viewName) {
@@ -255,10 +267,11 @@ function renderDashboard() {
   safeSpendEl.textContent = `Vrij te besteden: ${formatEur(kpis.safe_to_spend_cents)}`;
   safeSpendEl.className = `kpi-meta ${kpis.safe_to_spend_cents < 0 ? 'text-danger' : ''}`;
 
-  // KPI 4: Total Owed to Me
+  // KPI 4: Total Owed to Me & What I Owe
   document.getElementById('kpi-total-owed').textContent = formatEur(kpis.total_owed_cents);
-  document.getElementById('kpi-owed-people').textContent =
-    `${kpis.owed_people_count} ${kpis.owed_people_count === 1 ? 'persoon' : 'personen'} · ${kpis.active_iou_count} open`;
+  document.getElementById('kpi-owed-people').textContent = (kpis.total_i_owe_cents || 0) > 0
+    ? `Verschuldigd: ${formatEur(kpis.total_i_owe_cents)} · Netto: ${formatSignedEur(kpis.net_iou_cents)}`
+    : `${kpis.owed_people_count} ${kpis.owed_people_count === 1 ? 'persoon' : 'personen'} · ${kpis.active_iou_count} open`;
 
   // Alert Banner
   const alertEl = document.getElementById('forecast-alert');
@@ -336,10 +349,13 @@ function renderDashboard() {
       isSettled ? 'is-settled-row' : ''
     ].filter(Boolean).join(' ');
 
+    const isIOwe = ev.kind === 'iou' && ev.iou_direction === 'i_owe';
     const typeBadge = ev.kind === 'income'
       ? '<span class="badge badge-income">Inkomen</span>'
       : ev.kind === 'iou'
-        ? '<span class="badge badge-iou">Tegoed terug</span>'
+        ? (isIOwe
+            ? '<span class="badge badge-expense">Verschuldigd</span>'
+            : '<span class="badge badge-iou">Tegoed terug</span>')
         : '<span class="badge badge-expense">Uitgave</span>';
 
     const freqText = ev.kind === 'iou'
@@ -360,7 +376,7 @@ function renderDashboard() {
       ? '<span class="badge badge-progress">Aangepast</span>'
       : '';
 
-    const amountClass = ev.kind === 'expense' ? 'text-expense' : 'text-income';
+    const amountClass = (ev.kind === 'expense' || isIOwe) ? 'text-expense' : 'text-income';
     const balClass = ev.is_negative
       ? 'text-danger'
       : ev.is_below_threshold
@@ -534,6 +550,11 @@ function renderIousView() {
 
   container.innerHTML = filteredGroups.map((group) => {
     const rowsHtml = group.items.map((iou) => {
+      const isIOwe = iou.direction === 'i_owe';
+      const dirBadge = isIOwe
+        ? '<span class="badge badge-expense">Ik verschuldigd</span>'
+        : '<span class="badge badge-iou">Ik krijg</span>';
+
       const statusBadge = iou.status === 'paid'
         ? '<span class="badge badge-income">Betaald</span>'
         : iou.status === 'partial'
@@ -541,25 +562,29 @@ function renderIousView() {
           : '<span class="badge badge-expense">Openstaand</span>';
 
       const paybackMeta = iou.expected_payback_date
-        ? `Verwachte terugbetaling: ${formatFullDate(iou.expected_payback_date)}`
-        : 'Geen terugbetaaldatum ingesteld';
+        ? `Verwachte datum: ${formatFullDate(iou.expected_payback_date)}`
+        : 'Geen datum ingesteld';
 
       return `
         <div class="iou-row">
           <div class="iou-row-main">
             <div>
-              <strong>${escapeHtml(iou.description || 'Lening / Tegoed')}</strong>
+              <strong>${escapeHtml(iou.description || (isIOwe ? 'Schuld' : 'Lening / Tegoed'))}</strong>
+              ${dirBadge}
               ${statusBadge}
             </div>
             <div class="text-muted" style="font-size: 0.8rem;">
-              Uitgeleend op ${escapeHtml(formatFullDate(iou.date_lent))} · ${escapeHtml(paybackMeta)}
+              ${escapeHtml(formatFullDate(iou.date_lent))} · ${escapeHtml(paybackMeta)}
             </div>
           </div>
 
           <div class="iou-row-amounts">
-            <div><strong>${escapeHtml(formatEur(iou.remaining_cents))}</strong> <span class="text-muted">open</span></div>
+            <div class="${isIOwe ? 'text-expense' : 'text-income'}">
+              <strong>${escapeHtml(formatSignedEur(isIOwe ? -iou.remaining_cents : iou.remaining_cents))}</strong>
+              <span class="text-muted">open</span>
+            </div>
             <div class="text-muted" style="font-size: 0.78rem;">
-              ${escapeHtml(formatEur(iou.paid_cents))} van ${escapeHtml(formatEur(iou.amount_cents))} terugbetaald
+              ${escapeHtml(formatEur(iou.paid_cents))} van ${escapeHtml(formatEur(iou.amount_cents))} verrekend/betaald
             </div>
           </div>
 
@@ -574,6 +599,20 @@ function renderIousView() {
       `;
     }).join('');
 
+    const owedCents = group.owed_to_me_remaining_cents ?? group.total_remaining_cents;
+    const iOweCents = group.i_owe_remaining_cents ?? 0;
+    const netCents = group.net_balance_cents ?? owedCents;
+
+    const pillsHtml = `
+      <div class="iou-balance-pills">
+        ${owedCents > 0 ? `<span class="iou-balance-pill">Ik krijg: ${escapeHtml(formatEur(owedCents))}</span>` : ''}
+        ${iOweCents > 0 ? `<span class="iou-balance-pill is-net-neg">Ik verschuldigd: ${escapeHtml(formatEur(iOweCents))}</span>` : ''}
+        <span class="iou-balance-pill ${netCents > 0 ? 'is-net-pos' : netCents < 0 ? 'is-net-neg' : ''}">
+          Netto: ${escapeHtml(netCents === 0 ? formatEur(0) : formatSignedEur(netCents))}
+        </span>
+      </div>
+    `;
+
     return `
       <article class="iou-group-card">
         <div class="iou-group-header">
@@ -584,9 +623,15 @@ function renderIousView() {
             </span>
           </div>
           <div class="iou-group-right">
-            <div class="iou-group-total">
-              Nog tegoed: ${escapeHtml(formatEur(group.total_remaining_cents))}
-            </div>
+            ${pillsHtml}
+            ${group.can_settle ? `
+              <button
+                type="button"
+                class="btn btn-secondary btn-xs"
+                data-action="settle-person"
+                data-person="${escapeHtml(group.person_name)}"
+              >⇄ Verrekenen</button>
+            ` : ''}
             <button
               type="button"
               class="btn btn-primary btn-xs"
@@ -686,6 +731,7 @@ function openIouDialog(iou = null, presetPerson = '') {
       : 'Tegoed toevoegen';
   document.getElementById('dialog-iou-title').textContent = title;
   document.getElementById('iou-id').value = iou ? String(iou.id) : '';
+  document.getElementById('iou-direction').value = iou?.direction || 'owed_to_me';
   document.getElementById('iou-person').value = iou ? iou.person_name : presetPerson;
   document.getElementById('iou-amount').value = iou ? centsToInput(iou.amount_cents) : '';
   document.getElementById('iou-paid').value = iou ? centsToInput(iou.paid_cents) : '0.00';
@@ -706,10 +752,79 @@ function openIouPaymentDialog(iouId) {
   const form = document.getElementById('iou-payment-form');
   form.reset();
   document.getElementById('iou-pay-id').value = String(iou.id);
-  document.getElementById('iou-pay-summary').textContent =
-    `${iou.person_name} is nog ${formatEur(remaining)} verschuldigd (van ${formatEur(iou.amount_cents)}).`;
+  document.getElementById('iou-pay-summary').textContent = iou.direction === 'i_owe'
+    ? `Jij bent ${iou.person_name} nog ${formatEur(remaining)} verschuldigd (van ${formatEur(iou.amount_cents)}).`
+    : `${iou.person_name} is nog ${formatEur(remaining)} verschuldigd (van ${formatEur(iou.amount_cents)}).`;
   document.getElementById('iou-pay-amount').value = centsToInput(remaining);
   openDialog('dialog-iou-payment');
+}
+
+function updateSettlePreview() {
+  const owedInputs = Array.from(document.querySelectorAll('#settle-owed-list input[type="checkbox"]:checked'));
+  const iOweInputs = Array.from(document.querySelectorAll('#settle-iowe-list input[type="checkbox"]:checked'));
+
+  const sumOwed = owedInputs.reduce((acc, el) => acc + Number(el.dataset.remaining || 0), 0);
+  const sumIOwe = iOweInputs.reduce((acc, el) => acc + Number(el.dataset.remaining || 0), 0);
+  const settleCents = Math.min(sumOwed, sumIOwe);
+
+  const summaryEl = document.getElementById('settle-summary-box');
+  const confirmBtn = document.getElementById('btn-confirm-settle');
+  confirmBtn.disabled = settleCents <= 0;
+
+  let remainderLine = 'Selecteer minimaal één post aan beide kanten.';
+  if (settleCents > 0) {
+    if (sumOwed > sumIOwe) {
+      remainderLine = `Na verrekening houd je ${formatEur(sumOwed - settleCents)} tegoed op deze selectie.`;
+    } else if (sumIOwe > sumOwed) {
+      remainderLine = `Na verrekening blijf je ${formatEur(sumIOwe - settleCents)} verschuldigd op deze selectie.`;
+    } else {
+      remainderLine = 'Alle geselecteerde posten worden volledig tegen elkaar weggestreept.';
+    }
+  }
+
+  summaryEl.innerHTML = `
+    <div>Geselecteerd tegoed (ik krijg): <strong>${escapeHtml(formatEur(sumOwed))}</strong></div>
+    <div>Geselecteerde schuld (ik verschuldigd): <strong>${escapeHtml(formatEur(sumIOwe))}</strong></div>
+    <div class="settle-summary-highlight">Te verrekenen bedrag: ${escapeHtml(formatEur(settleCents))}</div>
+    <div class="text-muted">${escapeHtml(remainderLine)}</div>
+  `;
+}
+
+function openSettleDialog(personName) {
+  const group = state.iouGroups.find(
+    (g) => g.person_name.toLowerCase() === String(personName || '').trim().toLowerCase()
+  );
+  if (!group) return;
+
+  const activeOwed = group.items.filter((i) => i.direction !== 'i_owe' && i.status !== 'paid' && i.remaining_cents > 0);
+  const activeIOwe = group.items.filter((i) => i.direction === 'i_owe' && i.status !== 'paid' && i.remaining_cents > 0);
+
+  document.getElementById('dialog-settle-title').textContent = `Verrekenen met ${group.person_name}`;
+  document.getElementById('settle-person-name').value = group.person_name;
+
+  const renderCheckList = (listEl, rows, nameAttr) => {
+    if (rows.length === 0) {
+      listEl.innerHTML = '<div class="text-muted" style="font-size: 0.8rem;">Geen openstaande posten.</div>';
+      return;
+    }
+    listEl.innerHTML = rows.map((row) => `
+      <label class="settle-check-item">
+        <input type="checkbox" name="${nameAttr}" value="${row.id}" data-remaining="${row.remaining_cents}" checked>
+        <div class="settle-check-meta">
+          <div class="settle-check-top">
+            <span>${escapeHtml(row.description || (row.direction === 'i_owe' ? 'Schuld' : 'Tegoed'))}</span>
+            <span class="settle-check-amt">${escapeHtml(formatEur(row.remaining_cents))}</span>
+          </div>
+          <span class="text-muted" style="font-size: 0.75rem;">${escapeHtml(formatFullDate(row.date_lent))}</span>
+        </div>
+      </label>
+    `).join('');
+  };
+
+  renderCheckList(document.getElementById('settle-owed-list'), activeOwed, 'owed_to_me_id');
+  renderCheckList(document.getElementById('settle-iowe-list'), activeIOwe, 'i_owe_id');
+  updateSettlePreview();
+  openDialog('dialog-settle');
 }
 
 /* Event Binding */
@@ -780,8 +895,9 @@ function bindEvents() {
     document.getElementById('iou-amount').focus();
   });
 
-  const submitQuickIou = async ({ formEl, personEl, amountEl, descEl, paybackEl }) => {
+  const submitQuickIou = async ({ formEl, directionEl, personEl, amountEl, descEl, paybackEl }) => {
     if (!formEl.reportValidity()) return;
+    const direction = directionEl.value === 'i_owe' ? 'i_owe' : 'owed_to_me';
     const personName = personEl.value.trim();
     const amountCents = eurosToCents(amountEl.value);
     if (!personName || !amountCents || amountCents <= 0) return;
@@ -790,6 +906,7 @@ function bindEvents() {
         method: 'POST',
         body: JSON.stringify({
           person_name: personName,
+          direction,
           amount_cents: amountCents,
           paid_cents: 0,
           description: descEl.value.trim(),
@@ -799,7 +916,10 @@ function bindEvents() {
       });
       formEl.reset();
       await refreshAll();
-      showToast(`${formatEur(amountCents)} toegevoegd voor ${personName}`);
+      const msg = direction === 'i_owe'
+        ? `Schuld van ${formatEur(amountCents)} aan ${personName} toegevoegd`
+        : `${formatEur(amountCents)} tegoed voor ${personName} toegevoegd`;
+      showToast(msg);
     } catch (err) {
       showToast(err.message, true);
     }
@@ -809,6 +929,7 @@ function bindEvents() {
     e.preventDefault();
     submitQuickIou({
       formEl: e.currentTarget,
+      directionEl: document.getElementById('dash-quick-iou-direction'),
       personEl: document.getElementById('dash-quick-iou-person'),
       amountEl: document.getElementById('dash-quick-iou-amount'),
       descEl: document.getElementById('dash-quick-iou-desc'),
@@ -820,11 +941,51 @@ function bindEvents() {
     e.preventDefault();
     submitQuickIou({
       formEl: e.currentTarget,
+      directionEl: document.getElementById('ious-quick-direction'),
       personEl: document.getElementById('ious-quick-person'),
       amountEl: document.getElementById('ious-quick-amount'),
       descEl: document.getElementById('ious-quick-desc'),
       paybackEl: document.getElementById('ious-quick-payback')
     });
+  });
+
+  // Selective Settle Modal live preview & submit
+  document.getElementById('settle-form').addEventListener('change', updateSettlePreview);
+
+  const toggleSettleColumn = (listSelector) => {
+    const boxes = Array.from(document.querySelectorAll(`${listSelector} input[type="checkbox"]`));
+    const allChecked = boxes.length > 0 && boxes.every((b) => b.checked);
+    for (const box of boxes) {
+      box.checked = !allChecked;
+    }
+    updateSettlePreview();
+  };
+  document.getElementById('btn-settle-toggle-owed').addEventListener('click', () => toggleSettleColumn('#settle-owed-list'));
+  document.getElementById('btn-settle-toggle-iowe').addEventListener('click', () => toggleSettleColumn('#settle-iowe-list'));
+
+  document.getElementById('settle-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const personName = document.getElementById('settle-person-name').value;
+    const owedIds = Array.from(document.querySelectorAll('#settle-owed-list input[type="checkbox"]:checked'))
+      .map((el) => Number(el.value));
+    const iOweIds = Array.from(document.querySelectorAll('#settle-iowe-list input[type="checkbox"]:checked'))
+      .map((el) => Number(el.value));
+
+    try {
+      const result = await api('/api/ious/settle', {
+        method: 'POST',
+        body: JSON.stringify({
+          person_name: personName,
+          owed_to_me_ids: owedIds,
+          i_owe_ids: iOweIds
+        })
+      });
+      closeDialog('dialog-settle');
+      await refreshAll();
+      showToast(`${formatEur(result.settled_cents)} verrekend met ${personName}`);
+    } catch (err) {
+      showToast(err.message, true);
+    }
   });
 
   // Horizon selector
@@ -1049,6 +1210,7 @@ function bindEvents() {
 
     const payload = {
       person_name: document.getElementById('iou-person').value.trim(),
+      direction: document.getElementById('iou-direction').value,
       amount_cents: amountCents,
       paid_cents: paidCents,
       description: document.getElementById('iou-description').value.trim(),
@@ -1158,6 +1320,8 @@ function bindEvents() {
       } catch (err) {
         showToast(err.message, true);
       }
+    } else if (action === 'settle-person') {
+      openSettleDialog(btn.dataset.person || '');
     } else if (action === 'add-iou-for-person') {
       openIouDialog(null, btn.dataset.person || '');
     } else if (action === 'iou-pay') {

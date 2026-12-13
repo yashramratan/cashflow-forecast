@@ -17,6 +17,7 @@ export function groupIousByPerson(ious) {
   for (const iou of ious) {
     const cleanName = String(iou.person_name || '').trim();
     const key = cleanName.toLowerCase();
+    const direction = iou.direction === 'i_owe' ? 'i_owe' : 'owed_to_me';
     const remainingCents = Math.max(0, iou.amount_cents - iou.paid_cents);
 
     if (!groups.has(key)) {
@@ -25,6 +26,10 @@ export function groupIousByPerson(ious) {
         total_lent_cents: 0,
         total_paid_cents: 0,
         total_remaining_cents: 0,
+        owed_to_me_remaining_cents: 0,
+        i_owe_remaining_cents: 0,
+        net_balance_cents: 0,
+        can_settle: false,
         active_count: 0,
         items: []
       });
@@ -33,20 +38,33 @@ export function groupIousByPerson(ious) {
     const group = groups.get(key);
     group.total_lent_cents += iou.amount_cents;
     group.total_paid_cents += iou.paid_cents;
-    group.total_remaining_cents += remainingCents;
+    if (direction === 'i_owe') {
+      group.i_owe_remaining_cents += remainingCents;
+    } else {
+      group.owed_to_me_remaining_cents += remainingCents;
+      group.total_remaining_cents += remainingCents;
+    }
     if (iou.status !== 'paid' && remainingCents > 0) {
       group.active_count += 1;
     }
     group.items.push({
       ...iou,
+      direction,
       remaining_cents: remainingCents
     });
   }
 
+  for (const group of groups.values()) {
+    group.net_balance_cents = group.owed_to_me_remaining_cents - group.i_owe_remaining_cents;
+    group.can_settle = group.owed_to_me_remaining_cents > 0 && group.i_owe_remaining_cents > 0;
+  }
+
   return Array.from(groups.values()).sort((a, b) => {
-    if (b.total_remaining_cents !== a.total_remaining_cents) {
-      return b.total_remaining_cents - a.total_remaining_cents;
-    }
+    const absDiff = Math.abs(b.net_balance_cents) - Math.abs(a.net_balance_cents);
+    if (absDiff !== 0) return absDiff;
+    const totalDiff = (b.owed_to_me_remaining_cents + b.i_owe_remaining_cents) -
+      (a.owed_to_me_remaining_cents + a.i_owe_remaining_cents);
+    if (totalDiff !== 0) return totalDiff;
     return a.person_name.localeCompare(b.person_name);
   });
 }
@@ -195,8 +213,9 @@ export function buildForecast({ settings, items, occurrences, ious, today, horiz
     }
   }
 
-  // Track unpaid/partial IOUs
+  // Track unpaid/partial IOUs (both owed_to_me and i_owe)
   let totalOwedCents = 0;
+  let totalIOweCents = 0;
   let activeIouCount = 0;
   const activePeople = new Set();
 
@@ -204,7 +223,12 @@ export function buildForecast({ settings, items, occurrences, ious, today, horiz
     const remainingCents = Math.max(0, iou.amount_cents - iou.paid_cents);
     if (iou.status === 'paid' || remainingCents <= 0) continue;
 
-    totalOwedCents += remainingCents;
+    const direction = iou.direction === 'i_owe' ? 'i_owe' : 'owed_to_me';
+    if (direction === 'i_owe') {
+      totalIOweCents += remainingCents;
+    } else {
+      totalOwedCents += remainingCents;
+    }
     activeIouCount += 1;
     activePeople.add(String(iou.person_name || '').trim().toLowerCase());
 
@@ -223,22 +247,26 @@ export function buildForecast({ settings, items, occurrences, ious, today, horiz
       }
 
       if (compareDates(eventDate, calcEnd) <= 0) {
+        const signedCents = direction === 'i_owe' ? -remainingCents : remainingCents;
         rawEvents.push({
           event_id: `iou:${iou.id}`,
           kind: 'iou',
+          iou_direction: direction,
           source_type: 'iou',
           item_id: null,
           occurrence_index: null,
           iou_id: iou.id,
-          name: `Tegoed: ${iou.person_name}`,
-          category: iou.description || 'Tegoed',
+          name: direction === 'i_owe'
+            ? `Verschuldigd aan: ${iou.person_name}`
+            : `Tegoed: ${iou.person_name}`,
+          category: iou.description || (direction === 'i_owe' ? 'Schuld' : 'Tegoed'),
           frequency: 'once',
           date: eventDate,
           scheduled_date: iou.expected_payback_date || today,
           month: yearMonthKey(eventDate),
           amount_cents: remainingCents,
-          signed_cents: remainingCents,
-          impact_cents: remainingCents,
+          signed_cents: signedCents,
+          impact_cents: signedCents,
           status: iou.status,
           iou_timing: iouTiming,
           has_override: false,
@@ -249,12 +277,12 @@ export function buildForecast({ settings, items, occurrences, ious, today, horiz
     }
   }
 
-  // Chronological sort: date ASC, inflows (income/iou) before expenses on same date, then name ASC, id ASC
+  // Chronological sort: date ASC, inflows before outflows on same date, then name ASC, id ASC
   rawEvents.sort((a, b) => {
     const dc = compareDates(a.date, b.date);
     if (dc !== 0) return dc;
-    const rankA = a.kind === 'expense' ? 1 : 0;
-    const rankB = b.kind === 'expense' ? 1 : 0;
+    const rankA = a.signed_cents < 0 ? 1 : 0;
+    const rankB = b.signed_cents < 0 ? 1 : 0;
     if (rankA !== rankB) return rankA - rankB;
     const nc = a.name.localeCompare(b.name);
     if (nc !== 0) return nc;
@@ -357,6 +385,8 @@ export function buildForecast({ settings, items, occurrences, ious, today, horiz
       projected_month_end_cents: monthEndBalance,
       safe_to_spend_cents: safeToSpendCents,
       total_owed_cents: totalOwedCents,
+      total_i_owe_cents: totalIOweCents,
+      net_iou_cents: totalOwedCents - totalIOweCents,
       owed_people_count: activePeople.size,
       active_iou_count: activeIouCount
     },
