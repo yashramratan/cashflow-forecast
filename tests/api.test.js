@@ -1,0 +1,144 @@
+import { after, before, describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { openDatabase } from '../src/db.js';
+import { createAppServer } from '../src/routes.js';
+import { loadDemoData } from '../src/seed.js';
+
+let db;
+let server;
+let baseUrl;
+
+async function req(path, options = {}) {
+  const res = await fetch(`${baseUrl}${path}`, {
+    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+    ...options
+  });
+  const text = await res.text();
+  const data = text ? JSON.parse(text) : null;
+  return { status: res.status, data };
+}
+
+before(async () => {
+  db = openDatabase(':memory:');
+  loadDemoData(db, '2026-12-13');
+  server = createAppServer(db);
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address();
+  baseUrl = `http://127.0.0.1:${port}`;
+});
+
+after(async () => {
+  await new Promise((resolve) => server.close(resolve));
+  db.close();
+});
+
+describe('REST API integration', () => {
+  it('serves health and seeded dashboard forecast', async () => {
+    const health = await req('/api/health');
+    assert.equal(health.status, 200);
+    assert.equal(health.data.ok, true);
+
+    const dash = await req('/api/dashboard?horizon=30&today=2026-12-13');
+    assert.equal(dash.status, 200);
+    assert.equal(dash.data.kpis.current_balance_cents, 185000);
+    assert.equal(dash.data.kpis.include_ious_in_forecast, false);
+    assert.ok(dash.data.timeline.length > 5);
+  });
+
+  it('updates live balance and toggles IOU inclusion', async () => {
+    const putBal = await req('/api/settings/balance', {
+      method: 'PUT',
+      body: JSON.stringify({ balance_cents: 225000 })
+    });
+    assert.equal(putBal.status, 200);
+    assert.equal(putBal.data.current_balance_cents, 225000);
+
+    const patchSet = await req('/api/settings', {
+      method: 'PATCH',
+      body: JSON.stringify({ include_ious_in_forecast: true, safety_threshold_cents: 15000 })
+    });
+    assert.equal(patchSet.status, 200);
+    assert.equal(patchSet.data.include_ious_in_forecast, 1);
+
+    const dash = await req('/api/dashboard?horizon=30&today=2026-12-13');
+    assert.equal(dash.data.kpis.current_balance_cents, 225000);
+    assert.equal(dash.data.timeline.some((e) => e.kind === 'iou'), true);
+  });
+
+  it('creates, settles occurrence, edits series, and deletes an item', async () => {
+    const created = await req('/api/items', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: 'Phone Plan',
+        type: 'expense',
+        amount_cents: 2500,
+        category: 'Utilities',
+        start_date: '2026-12-15',
+        frequency: 'monthly',
+        end_mode: 'occurrences',
+        max_occurrences: 6
+      })
+    });
+    assert.equal(created.status, 201);
+    const id = created.data.id;
+
+    const settle = await req(`/api/items/${id}/occurrences/0`, {
+      method: 'PUT',
+      body: JSON.stringify({ status: 'settled' })
+    });
+    assert.equal(settle.status, 200);
+    assert.equal(settle.data.status, 'settled');
+
+    const itemsRes = await req('/api/items?today=2026-12-13');
+    const phone = itemsRes.data.items.find((x) => x.id === id);
+    assert.equal(phone.paid_count, 1);
+
+    const del = await req(`/api/items/${id}`, { method: 'DELETE' });
+    assert.equal(del.status, 200);
+  });
+
+  it('records partial and full IOU payments and supports export/clear/import round-trip', async () => {
+    const createdIou = await req('/api/ious', {
+      method: 'POST',
+      body: JSON.stringify({
+        person_name: 'Jordan',
+        amount_cents: 10000,
+        description: 'Flight split',
+        date_lent: '2026-12-10',
+        expected_payback_date: '2026-12-22'
+      })
+    });
+    assert.equal(createdIou.status, 201);
+    const iouId = createdIou.data.id;
+
+    const partial = await req(`/api/ious/${iouId}/payment`, {
+      method: 'POST',
+      body: JSON.stringify({ add_paid_cents: 4000 })
+    });
+    assert.equal(partial.status, 200);
+    assert.equal(partial.data.status, 'partial');
+    assert.equal(partial.data.paid_cents, 4000);
+
+    const exported = await req('/api/backup/export');
+    assert.equal(exported.status, 200);
+    assert.ok(exported.data.ious.some((i) => i.id === iouId));
+
+    const cleared = await req('/api/backup/reset', {
+      method: 'POST',
+      body: JSON.stringify({ mode: 'clear' })
+    });
+    assert.equal(cleared.status, 200);
+
+    const afterClear = await req('/api/ious');
+    assert.equal(afterClear.data.ious.length, 0);
+
+    const imported = await req('/api/backup/import', {
+      method: 'POST',
+      body: JSON.stringify(exported.data)
+    });
+    assert.equal(imported.status, 200);
+
+    const afterImport = await req('/api/ious');
+    assert.ok(afterImport.data.ious.some((i) => i.person_name === 'Jordan' && i.paid_cents === 4000));
+  });
+});

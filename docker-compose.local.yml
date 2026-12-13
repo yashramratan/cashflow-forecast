@@ -1,0 +1,20 @@
+services:
+  cashflow-forecast:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    pull_policy: build
+    container_name: cashflow-forecast
+    restart: unless-stopped
+    ports:
+      - "${HOST_PORT:-3085}:3000"
+    environment:
+      PORT: "3000"
+      DB_PATH: "/data/cashflow.db"
+      TZ: "${TZ:-Europe/Amsterdam}"
+    volumes:
+      - cashflow_data:/data
+    mem_limit: 256m
+
+volumes:
+  cashflow_data:

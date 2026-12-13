@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>EuroFlow · Cashflow &amp; Balance Forecast</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-header">
+      <div class="brand-group">
+        <div class="brand-mark" aria-hidden="true">€</div>
+        <div>
+          <h1 class="brand-title">EuroFlow</h1>
+          <p class="brand-subtitle">Live Balance &amp; Cashflow Forecast</p>
+        </div>
+      </div>
+
+      <nav class="main-nav" aria-label="Primary navigation">
+        <button type="button" class="nav-tab is-active" data-view="dashboard" aria-current="page">Dashboard</button>
+        <button type="button" class="nav-tab" data-view="items">Bills &amp; Income</button>
+        <button type="button" class="nav-tab" data-view="ious">IOUs</button>
+        <button type="button" class="nav-tab" data-view="settings">Settings</button>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" id="btn-quick-balance" class="btn btn-secondary btn-sm">Update Balance</button>
+        <button type="button" id="btn-add-item-top" class="btn btn-primary btn-sm">+ Add Item</button>
+      </div>
+    </header>
+
+    <main id="main-content" class="main-content">
+      <!-- DASHBOARD VIEW -->
+      <section id="view-dashboard" class="view-panel" aria-label="Dashboard">
+        <section class="kpi-grid" aria-label="Key financial metrics">
+          <article class="kpi-card kpi-balance">
+            <div class="kpi-head">
+              <span class="kpi-label">Current Balance</span>
+              <button type="button" id="btn-kpi-balance" class="btn-chip">Update</button>
+            </div>
+            <div id="kpi-current-balance" class="kpi-value">€0.00</div>
+            <div id="kpi-balance-updated" class="kpi-meta">As of today</div>
+          </article>
+
+          <article class="kpi-card">
+            <div class="kpi-head">
+              <span class="kpi-label">Upcoming Bills</span>
+              <span class="kpi-tag">This Month</span>
+            </div>
+            <div id="kpi-upcoming-bills" class="kpi-value text-expense">€0.00</div>
+            <div id="kpi-upcoming-count" class="kpi-meta">0 remaining</div>
+          </article>
+
+          <article class="kpi-card" id="kpi-projected-card">
+            <div class="kpi-head">
+              <span class="kpi-label">Projected Month-End</span>
+              <span class="kpi-tag">Forecast</span>
+            </div>
+            <div id="kpi-projected-balance" class="kpi-value">€0.00</div>
+            <div id="kpi-safe-spend" class="kpi-meta">Safe to spend: €0.00</div>
+          </article>
+
+          <article class="kpi-card">
+            <div class="kpi-head">
+              <span class="kpi-label">Total Owed to Me</span>
+              <button type="button" id="btn-kpi-ious" class="btn-chip">View</button>
+            </div>
+            <div id="kpi-total-owed" class="kpi-value text-accent">€0.00</div>
+            <div id="kpi-owed-people" class="kpi-meta">0 people</div>
+          </article>
+        </section>
+
+        <!-- Low/Negative Alert Banner -->
+        <div id="forecast-alert" class="alert-banner" hidden role="status">
+          <span class="alert-icon" aria-hidden="true">!</span>
+          <span id="forecast-alert-text"></span>
+        </div>
+
+        <!-- Forecast Controls & Filters -->
+        <section class="toolbar-card" aria-label="Forecast controls and filters">
+          <div class="toolbar-row">
+            <div class="control-group">
+              <span class="control-label">Horizon</span>
+              <div class="segmented" role="group" aria-label="Forecast horizon">
+                <button type="button" class="seg-btn is-active" data-horizon="30">30d</button>
+                <button type="button" class="seg-btn" data-horizon="60">60d</button>
+                <button type="button" class="seg-btn" data-horizon="90">90d</button>
+              </div>
+            </div>
+
+            <label class="toggle-control" for="toggle-include-ious">
+              <input type="checkbox" id="toggle-include-ious">
+              <span>Include money owed to me in projected balance</span>
+            </label>
+
+            <label class="toggle-control" for="toggle-show-settled">
+              <input type="checkbox" id="toggle-show-settled" checked>
+              <span>Show settled</span>
+            </label>
+          </div>
+
+          <div class="toolbar-row filters-row">
+            <div class="search-field">
+              <label for="timeline-search" class="visually-hidden">Search cashflow items</label>
+              <input type="search" id="timeline-search" placeholder="Search bills, income, category, or person...">
+            </div>
+
+            <div class="filter-pills" role="group" aria-label="Filter by type">
+              <button type="button" class="pill-btn is-active" data-type="all">All</button>
+              <button type="button" class="pill-btn" data-type="bills">Bills</button>
+              <button type="button" class="pill-btn" data-type="once">One-time</button>
+              <button type="button" class="pill-btn" data-type="income">Income</button>
+              <button type="button" class="pill-btn" data-type="ious">IOUs</button>
+            </div>
+
+            <div class="month-select-wrap">
+              <label for="filter-month" class="visually-hidden">Filter by month</label>
+              <select id="filter-month">
+                <option value="all">All Months</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <!-- SVG Cashflow Curve -->
+        <section class="panel-card chart-card" aria-labelledby="chart-heading">
+          <div class="panel-header">
+            <div>
+              <h2 id="chart-heading" class="panel-title">Projected Balance Curve</h2>
+              <p id="chart-subtitle" class="panel-subtitle">Running daily balance over selected horizon</p>
+            </div>
+            <div class="chart-legend">
+              <span class="legend-item"><span class="dot dot-line"></span> Balance</span>
+              <span class="legend-item"><span class="dot dot-threshold"></span> Safety Floor</span>
+              <span class="legend-item"><span class="dot dot-danger"></span> Below Floor / €0</span>
+            </div>
+          </div>
+          <div id="cashflow-chart" class="chart-container"></div>
+        </section>
+
+        <!-- Chronological Cashflow Timeline -->
+        <section class="panel-card" aria-labelledby="timeline-heading">
+          <div class="panel-header">
+            <div>
+              <h2 id="timeline-heading" class="panel-title">Cashflow Timeline</h2>
+              <p id="timeline-subtitle" class="panel-subtitle">Chronological ledger anchored to your live balance</p>
+            </div>
+            <button type="button" id="btn-add-item-timeline" class="btn btn-primary btn-sm">+ Add Payment / Income</button>
+          </div>
+
+          <div tabindex="0" role="region" aria-labelledby="timeline-heading" class="table-wrapper">
+            <table id="timeline-table" class="timeline-table">
+              <thead>
+                <tr>
+                  <th scope="col">Date</th>
+                  <th scope="col">Item</th>
+                  <th scope="col">Type</th>
+                  <th scope="col" class="num-col">Amount</th>
+                  <th scope="col" class="num-col">Projected Balance</th>
+                  <th scope="col" class="actions-col">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="timeline-tbody"></tbody>
+            </table>
+          </div>
+          <div id="timeline-empty" class="empty-state" hidden>
+            No cashflow items match your current filters.
+          </div>
+        </section>
+      </section>
+
+      <!-- BILLS & INCOME VIEW -->
+      <section id="view-items" class="view-panel" hidden aria-label="Recurring Bills and Future Income">
+        <div class="section-bar">
+          <div>
+            <h2 class="section-title">Recurring Bills &amp; Future Payments</h2>
+            <p class="section-subtitle">Manage recurring expenses, expected income, and installment plans.</p>
+          </div>
+          <button type="button" id="btn-add-item-view" class="btn btn-primary">+ Add Bill / Income</button>
+        </div>
+
+        <div class="items-filter-bar">
+          <div class="filter-pills" role="group" aria-label="Filter items list">
+            <button type="button" class="pill-btn is-active" data-items-filter="all">All</button>
+            <button type="button" class="pill-btn" data-items-filter="expense">Expenses</button>
+            <button type="button" class="pill-btn" data-items-filter="income">Income</button>
+            <button type="button" class="pill-btn" data-items-filter="paused">Paused</button>
+          </div>
+          <input type="search" id="items-search" placeholder="Filter by name or category...">
+        </div>
+
+        <div id="items-list" class="cards-grid"></div>
+        <div id="items-empty" class="empty-state" hidden>
+          No recurring bills or income items yet. Click "+ Add Bill / Income" to create one.
+        </div>
+      </section>
+
+      <!-- IOUs VIEW -->
+      <section id="view-ious" class="view-panel" hidden aria-label="People Who Owe Me Money">
+        <div class="section-bar">
+          <div>
+            <h2 class="section-title">People Who Owe Me Money (IOUs)</h2>
+            <p class="section-subtitle">Grouped per person. Toggle forecast inclusion anytime from the Dashboard.</p>
+          </div>
+          <button type="button" id="btn-add-iou" class="btn btn-primary">+ Add IOU</button>
+        </div>
+
+        <div class="items-filter-bar">
+          <div class="filter-pills" role="group" aria-label="Filter IOUs">
+            <button type="button" class="pill-btn is-active" data-ious-filter="active">Unpaid / Partial</button>
+            <button type="button" class="pill-btn" data-ious-filter="all">All (incl. Paid)</button>
+            <button type="button" class="pill-btn" data-ious-filter="paid">Paid</button>
+          </div>
+          <input type="search" id="ious-search" placeholder="Search by person or description...">
+        </div>
+
+        <div id="ious-grouped-list" class="iou-groups"></div>
+        <div id="ious-empty" class="empty-state" hidden>
+          No IOUs match the current filter.
+        </div>
+      </section>
+
+      <!-- SETTINGS VIEW -->
+      <section id="view-settings" class="view-panel" hidden aria-label="Settings and Backups">
+        <div class="section-bar">
+          <div>
+            <h2 class="section-title">Settings &amp; Data Management</h2>
+            <p class="section-subtitle">Configure safety alerts, default horizon, and JSON backup exports.</p>
+          </div>
+        </div>
+
+        <div class="settings-grid">
+          <article class="panel-card">
+            <h3 class="panel-title">Forecast Preferences</h3>
+            <form id="settings-form" class="stack-form" novalidate>
+              <div class="field">
+                <label for="setting-threshold">Safety Balance Threshold (€)</label>
+                <span id="setting-threshold-hint" class="hint">Dates dropping below this amount (or €0.00) highlight in red.</span>
+                <input
+                  type="number"
+                  step="0.01"
+                  id="setting-threshold"
+                  name="safety_threshold"
+                  required
+                  aria-describedby="setting-threshold-hint"
+                  data-error="setting-threshold-error"
+                >
+                <div id="setting-threshold-error" class="error-msg">
+                  <span role="img" aria-label="Error">!</span> Enter a valid threshold amount in euros.
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="setting-horizon">Default Timeline Horizon</label>
+                <select id="setting-horizon" name="default_horizon_days">
+                  <option value="30">Next 30 days</option>
+                  <option value="60">Next 60 days</option>
+                  <option value="90">Next 90 days</option>
+                </select>
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Save Preferences</button>
+              </div>
+            </form>
+          </article>
+
+          <article class="panel-card">
+            <h3 class="panel-title">Backup &amp; Restore (JSON)</h3>
+            <p class="panel-subtitle">Export your full SQLite state (balance, bills, overrides, IOUs) or restore from a JSON file.</p>
+            <div class="backup-actions">
+              <button type="button" id="btn-export-json" class="btn btn-secondary">Export JSON Backup</button>
+              <label class="btn btn-secondary file-btn" for="import-json-input">
+                Import JSON Backup
+                <input type="file" id="import-json-input" accept="application/json,.json" class="visually-hidden">
+              </label>
+            </div>
+
+            <hr class="divider">
+
+            <h3 class="panel-title">Reset Data</h3>
+            <p class="panel-subtitle">Restore sample EUR demo entries or wipe everything to start from a clean slate.</p>
+            <div class="backup-actions">
+              <button type="button" id="btn-load-demo" class="btn btn-secondary">Load Demo Data</button>
+              <button type="button" id="btn-clear-data" class="btn btn-danger">Clear All Data</button>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- DIALOG: Update Current Balance -->
+  <dialog id="dialog-balance" closedby="any" aria-labelledby="dialog-balance-title" class="modal-dialog modal-sm">
+    <div class="modal-header">
+      <h1 id="dialog-balance-title" class="modal-title">Update Current Balance</h1>
+      <button type="button" class="btn-icon" data-close-dialog="dialog-balance" aria-label="Close dialog">✕</button>
+    </div>
+    <form id="balance-form" class="stack-form" novalidate>
+      <div class="field">
+        <label for="balance-input">Real Bank Balance (€)</label>
+        <span id="balance-hint" class="hint">Live anchor as of today. All future timeline balances recalculate immediately.</span>
+        <input
+          type="number"
+          step="0.01"
+          id="balance-input"
+          name="balance"
+          required
+          autofocus
+          aria-describedby="balance-hint"
+          data-error="balance-error"
+        >
+        <div id="balance-error" class="error-msg">
+          <span role="img" aria-label="Error">!</span> Please enter a valid euro amount (e.g. 1850.00).
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close-dialog="dialog-balance">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Live Balance</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- DIALOG: Add / Edit Bill or Income Series -->
+  <dialog id="dialog-item" closedby="any" aria-labelledby="dialog-item-title" class="modal-dialog">
+    <div class="modal-header">
+      <h1 id="dialog-item-title" class="modal-title">Add Payment or Income</h1>
+      <button type="button" class="btn-icon" data-close-dialog="dialog-item" aria-label="Close dialog">✕</button>
+    </div>
+    <form id="item-form" class="stack-form" novalidate>
+      <input type="hidden" id="item-id" name="id">
+
+      <div class="form-row-2">
+        <div class="field">
+          <label for="item-type">Type</label>
+          <select id="item-type" name="type">
+            <option value="expense">Expense (Bill / Payment)</option>
+            <option value="income">Income (Salary / Gig)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="item-amount">Amount (€)</label>
+          <span id="item-amount-hint" class="hint">Positive amount in EUR</span>
+          <input
+            type="number"
+            step="0.01"
+            min="0.01"
+            id="item-amount"
+            name="amount"
+            required
+            aria-describedby="item-amount-hint"
+            data-error="item-amount-error"
+          >
+          <div id="item-amount-error" class="error-msg">
+            <span role="img" aria-label="Error">!</span> Enter an amount greater than €0.00.
+          </div>
+        </div>
+      </div>
+
+      <div class="form-row-2">
+        <div class="field">
+          <label for="item-name">Name</label>
+          <input
+            type="text"
+            id="item-name"
+            name="name"
+            required
+            maxlength="120"
+            autofocus
+            placeholder="e.g. Apartment Rent"
+            data-error="item-name-error"
+          >
+          <div id="item-name-error" class="error-msg">
+            <span role="img" aria-label="Error">!</span> Name is required.
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="item-category">Category</label>
+          <input type="text" id="item-category" name="category" maxlength="48" placeholder="e.g. Housing, Salary, Utilities">
+        </div>
+      </div>
+
+      <div class="form-row-2">
+        <div class="field">
+          <label for="item-start-date">Start / Due Date</label>
+          <input type="date" id="item-start-date" name="start_date" required data-error="item-start-error">
+          <div id="item-start-error" class="error-msg">
+            <span role="img" aria-label="Error">!</span> Choose a valid start date.
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="item-frequency">Frequency</label>
+          <select id="item-frequency" name="frequency">
+            <option value="once">One-time</option>
+            <option value="weekly">Weekly</option>
+            <option value="biweekly">Bi-weekly (every 2 weeks)</option>
+            <option value="monthly" selected>Monthly</option>
+            <option value="quarterly">Quarterly</option>
+            <option value="yearly">Yearly</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="item-recurrence-options" class="recurrence-box">
+        <div class="form-row-2">
+          <div class="field">
+            <label for="item-end-mode">Duration / End Condition</label>
+            <select id="item-end-mode" name="end_mode">
+              <option value="indefinite">Ongoing (indefinite)</option>
+              <option value="until_date">Until specific end date</option>
+              <option value="occurrences">For X occurrences (installments)</option>
+            </select>
+          </div>
+
+          <div class="field" id="field-end-date" hidden>
+            <label for="item-end-date">End Date</label>
+            <input type="date" id="item-end-date" name="end_date" data-error="item-end-date-error">
+            <div id="item-end-date-error" class="error-msg">
+              <span role="img" aria-label="Error">!</span> Provide a valid end date.
+            </div>
+          </div>
+
+          <div class="field" id="field-max-occurrences" hidden>
+            <label for="item-max-occurrences">Total Occurrences</label>
+            <span id="item-occ-hint" class="hint">e.g. 12 for 12 monthly installments</span>
+            <input
+              type="number"
+              min="1"
+              max="1200"
+              step="1"
+              id="item-max-occurrences"
+              name="max_occurrences"
+              aria-describedby="item-occ-hint"
+              data-error="item-max-occ-error"
+            >
+            <div id="item-max-occ-error" class="error-msg">
+              <span role="img" aria-label="Error">!</span> Enter at least 1 occurrence.
+            </div>
+          </div>
+        </div>
+
+        <label class="toggle-control" id="field-mark-past-settled">
+          <input type="checkbox" id="item-mark-past-settled">
+          <span>Mark occurrences before today as already paid/settled</span>
+        </label>
+      </div>
+
+      <div class="field">
+        <label for="item-notes">Notes (optional)</label>
+        <input type="text" id="item-notes" name="notes" maxlength="500" placeholder="Optional reference">
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close-dialog="dialog-item">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="btn-save-item">Save Item</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- DIALOG: Edit Single Occurrence vs Entire Series -->
+  <dialog id="dialog-occurrence" closedby="any" aria-labelledby="dialog-occ-title" class="modal-dialog modal-sm">
+    <div class="modal-header">
+      <h1 id="dialog-occ-title" class="modal-title">Edit Occurrence</h1>
+      <button type="button" class="btn-icon" data-close-dialog="dialog-occurrence" aria-label="Close dialog">✕</button>
+    </div>
+    <form id="occurrence-form" class="stack-form" novalidate>
+      <input type="hidden" id="occ-item-id">
+      <input type="hidden" id="occ-index">
+      <p id="occ-context" class="hint"></p>
+
+      <div class="field">
+        <label for="occ-name">Occurrence Label</label>
+        <input type="text" id="occ-name" required maxlength="120" autofocus data-error="occ-name-error">
+        <div id="occ-name-error" class="error-msg">
+          <span role="img" aria-label="Error">!</span> Label is required.
+        </div>
+      </div>
+
+      <div class="form-row-2">
+        <div class="field">
+          <label for="occ-date">Date</label>
+          <input type="date" id="occ-date" required data-error="occ-date-error">
+          <div id="occ-date-error" class="error-msg">
+            <span role="img" aria-label="Error">!</span> Valid date required.
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="occ-amount">Amount (€)</label>
+          <input type="number" step="0.01" min="0.01" id="occ-amount" required data-error="occ-amount-error">
+          <div id="occ-amount-error" class="error-msg">
+            <span role="img" aria-label="Error">!</span> Amount must be &gt; €0.00.
+          </div>
+        </div>
+      </div>
+
+      <div class="occ-quick-actions">
+        <button type="button" id="btn-occ-pause" class="btn btn-secondary btn-sm">Pause This Occurrence</button>
+        <button type="button" id="btn-occ-delete" class="btn btn-danger btn-sm">Delete This Occurrence</button>
+        <button type="button" id="btn-occ-edit-series" class="btn btn-ghost btn-sm">Edit Entire Series…</button>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close-dialog="dialog-occurrence">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Occurrence</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- DIALOG: Add / Edit IOU -->
+  <dialog id="dialog-iou" closedby="any" aria-labelledby="dialog-iou-title" class="modal-dialog modal-sm">
+    <div class="modal-header">
+      <h1 id="dialog-iou-title" class="modal-title">Add Money Owed to Me</h1>
+      <button type="button" class="btn-icon" data-close-dialog="dialog-iou" aria-label="Close dialog">✕</button>
+    </div>
+    <form id="iou-form" class="stack-form" novalidate>
+      <input type="hidden" id="iou-id">
+
+      <div class="field">
+        <label for="iou-person">Person's Name</label>
+        <span id="iou-person-hint" class="hint">Same name groups totals together automatically.</span>
+        <input
+          type="text"
+          id="iou-person"
+          required
+          maxlength="80"
+          autofocus
+          placeholder="e.g. Alex de Vries"
+          aria-describedby="iou-person-hint"
+          data-error="iou-person-error"
+        >
+        <div id="iou-person-error" class="error-msg">
+          <span role="img" aria-label="Error">!</span> Person's name is required.
+        </div>
+      </div>
+
+      <div class="form-row-2">
+        <div class="field">
+          <label for="iou-amount">Amount Lent (€)</label>
+          <input type="number" step="0.01" min="0.01" id="iou-amount" required data-error="iou-amount-error">
+          <div id="iou-amount-error" class="error-msg">
+            <span role="img" aria-label="Error">!</span> Amount must be &gt; €0.00.
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="iou-paid">Already Repaid (€)</label>
+          <input type="number" step="0.01" min="0" id="iou-paid" value="0.00">
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="iou-description">Description</label>
+        <input type="text" id="iou-description" maxlength="200" placeholder="e.g. Concert tickets, dinner split">
+      </div>
+
+      <div class="form-row-2">
+        <div class="field">
+          <label for="iou-date-lent">Date Lent</label>
+          <input type="date" id="iou-date-lent" required data-error="iou-date-error">
+          <div id="iou-date-error" class="error-msg">
+            <span role="img" aria-label="Error">!</span> Date lent is required.
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="iou-payback-date">Expected Payback (optional)</label>
+          <input type="date" id="iou-payback-date">
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close-dialog="dialog-iou">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save IOU</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- DIALOG: Record Partial/Full IOU Payment -->
+  <dialog id="dialog-iou-payment" closedby="any" aria-labelledby="dialog-iou-pay-title" class="modal-dialog modal-sm">
+    <div class="modal-header">
+      <h1 id="dialog-iou-pay-title" class="modal-title">Record Repayment</h1>
+      <button type="button" class="btn-icon" data-close-dialog="dialog-iou-payment" aria-label="Close dialog">✕</button>
+    </div>
+    <form id="iou-payment-form" class="stack-form" novalidate>
+      <input type="hidden" id="iou-pay-id">
+      <p id="iou-pay-summary" class="hint"></p>
+
+      <div class="field">
+        <label for="iou-pay-amount">Amount Received (€)</label>
+        <input type="number" step="0.01" min="0.01" id="iou-pay-amount" required autofocus data-error="iou-pay-error">
+        <div id="iou-pay-error" class="error-msg">
+          <span role="img" aria-label="Error">!</span> Enter an amount greater than €0.00.
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close-dialog="dialog-iou-payment">Cancel</button>
+        <button type="button" id="btn-iou-mark-full" class="btn btn-secondary">Mark Fully Paid</button>
+        <button type="submit" class="btn btn-primary">Record Partial Payment</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- DIALOG: Confirm Destructive Action -->
+  <dialog id="dialog-confirm" closedby="any" aria-labelledby="dialog-confirm-title" class="modal-dialog modal-sm">
+    <div class="modal-header">
+      <h1 id="dialog-confirm-title" class="modal-title">Confirm Action</h1>
+      <button type="button" class="btn-icon" data-close-dialog="dialog-confirm" aria-label="Close dialog">✕</button>
+    </div>
+    <p id="dialog-confirm-message" class="confirm-message"></p>
+    <form method="dialog" class="modal-footer">
+      <button value="cancel" class="btn btn-ghost" autofocus>Cancel</button>
+      <button value="confirm" id="dialog-confirm-btn" class="btn btn-danger">Confirm</button>
+    </form>
+  </dialog>
+
+  <div id="toast-region" class="toast-region" role="status" aria-live="polite"></div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

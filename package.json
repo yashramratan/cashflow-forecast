@@ -1,0 +1,17 @@
+{
+  "name": "cashflow-forecast",
+  "version": "1.0.0",
+  "description": "Personal finance and cashflow forecasting web app (EUR)",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "temporal-polyfill": "^0.3.0"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  }
+}
